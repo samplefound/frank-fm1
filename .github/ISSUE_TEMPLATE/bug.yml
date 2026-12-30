@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in Frank × FM-1 or KB × FM-1 does not work the way the README or the page says it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a bug you can make happen again, or a security problem. The details below are what make one possible to track down. Reports are read, and a reply isn't promised.
+
+        **If the FM-1 won't start,** open the install page's The way back first. It says how to recover one.
+  - type: input
+    id: started
+    attributes:
+      label: The FM-1's firmware before Frank
+      description: The page names it when you connect. V15 and V16 are M-VAVE's stock versions.
+      placeholder: Stock V15
+    validations:
+      required: true
+  - type: dropdown
+    id: logo
+    attributes:
+      label: Is the M-VAVE logo on the front of the FM-1?
+      description: Newer ones have it, and many of those have another memory chip.
+      options: ["Yes", "No"]
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: The page
+      description: Which one, and the line at its foot that starts with "built".
+      placeholder: Frank × FM-1, built 2026-12-29 from 772ec5e
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Computer and browser
+      placeholder: macOS 26, Chrome 154
+    validations:
+      required: true
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did
+      description: Step by step. For a groove, say its number and the feel.
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: And what you expected instead. Copy what the page or the FM-1's screen said.
+    validations:
+      required: true

@@ -1,0 +1,742 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only WITH GPL-3.0-linking-exception
+     KB × FM-1: Sample Found's kit builder for the M-VAVE FM-1. WAVs in, kits of 8 slots out, and a
+     library of up to 16 kits for Frank × FM-1, saved as one .fm1s or written to the unit over USB.
+     Samples only (settled 2026-10-24): FM-1 owners mostly aren't coming with MPC expansions.
+     The look is the Tecmo League Editor's, as the approved mockups have it (mockups/tecmo-look/assemble-build.html
+     and assemble-library.html, 2026-11-08): the styles below are their fm1.css rules for these two pages, plus
+     what the live page's states need. This is the source; page/build.py inlines M-VAVE's three workbench
+     scripts (unchanged, checked against sdk/manifest.json), the page's own scripts and the fonts into
+     build/page/KB × FM-1.html. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KB × FM-1</title>
+<style>
+  /* Oswald with DIN Condensed's vertical metrics, so it sits in every box the way DIN does: size-adjust brings
+     its capitals (0.81 em) to DIN's (0.712 em), and the overrides give it DIN's ascent (0.71 em) and descent
+     (0.29 em), each divided by 0.879, since Chrome scales the overrides by size-adjust too. */
+  @font-face{font-family:"Oswald FM";font-style:normal;font-weight:500;font-display:swap;src:url(/*@font oswald-latin.woff2*/) format("woff2");
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+    size-adjust:87.9%;ascent-override:80.8%;descent-override:33%;line-gap-override:0%}
+  @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url(/*@font ibm-plex-mono-400-latin.woff2*/) format("woff2")}
+  @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url(/*@font ibm-plex-mono-500-latin.woff2*/) format("woff2")}
+  @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:700;font-display:swap;src:url(/*@font ibm-plex-mono-700-latin.woff2*/) format("woff2")}
+
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:#ecede9}
+  p{margin:0}
+  .pg{
+    
+    --display:"Oswald FM","Arial Narrow",sans-serif;--dw:500;--hs:1;--wy:1.6px;
+    
+    
+    
+    background:var(--paper);color:var(--ink);font:400 13px/1.45 var(--sans);
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
+    padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);
+  }
+  .pg a{color:inherit}
+
+  /* the grid every full-width row sits on: six step cells and the Sample Found cell */
+  .g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) 52px}
+  .lbl{font:500 10.5px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+  .lbl b{font-weight:500;color:var(--ink)}
+  .sq{display:inline-block;width:8px;height:8px;flex:none}
+  .sq.a{background:var(--acc)}
+  .sq.k{background:var(--c-kick)}.sq.s{background:var(--c-snare)}.sq.h{background:var(--c-hat)}.sq.x{background:var(--c-extra)}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* top bar: the app, how to connect, the FM-1 as the page sees it, Connect FM-1, Sample Found; then the steps */
+  .top{grid-template-rows:minmax(52px,auto) 44px;border-bottom:1px solid var(--line)}
+  .top>.brand,.top>.st,.top>.note,.top>.act,.top>.sf,.top .step,.top .fill,.top>.stub{display:flex;align-items:center;gap:12px;padding:0 18px;border-right:1px solid var(--line);white-space:nowrap;min-width:0;overflow:hidden}
+  .top>.brand,.top>.st,.top>.note,.top>.act,.top>.sf{border-bottom:1px solid var(--line)}
+  .top>.brand{grid-column:1/3}
+  .top>.st{grid-column:5;gap:10px;padding:0 10px;font:500 11px var(--mono);letter-spacing:.07em;text-transform:uppercase;justify-content:center;color:var(--ink-3)}
+  /* The FM-1 and a laptop in place of the words: gray with the plug out until an FM-1 is connected, then ink,
+     the plug in and the screen lit with Frank's lanes. */
+  .st .link{display:block;flex:0 1 196px;width:100%;max-width:196px;height:auto;overflow:visible}
+  .st .ln{stroke-linejoin:round;stroke-linecap:round}
+  .st .plug{fill:currentColor}
+  .st .on,.st .lanes{display:none}
+  .st.on{color:var(--ink)}
+  .st.on .on,.st.on .lanes{display:inline}.st.on .off{display:none}
+  .st.on .scr{fill:var(--p-bg);stroke:var(--ink)}
+  .st.on .lanes{stroke:var(--p-ink)}
+  /* How to connect, in four numbered pictures; the sentence stays for screen readers. Connected, the cell is
+     hatched; an error or a connection under way says so there in words. */
+  .top>.note{grid-column:3/5;white-space:normal;padding:7px 18px;color:var(--ink-2);font-size:12px;line-height:1.35}
+  .top>.note.how{padding:4px 14px;justify-content:center}
+  .how .howto{display:block;width:100%;max-width:424px;height:auto;overflow:visible;color:var(--ink)}
+  .how .n{font:600 9.5px var(--mono);fill:var(--ink-3);stroke:none}
+  .how .sep{stroke:var(--hair)}
+  .how .solid{fill:currentColor}
+  .how .paper{stroke:var(--paper)}
+  .how .cur{fill:var(--paper);stroke:currentColor}
+  .how .arr{stroke:var(--ink-3)}
+  .how .lit{fill:var(--p-bg)}.how .lane{stroke:var(--p-ink)}
+  .top>.note.hatch{background:repeating-linear-gradient(-45deg,var(--line) 0 1px,transparent 1px 7px)}
+  .note:not(.how) .howto{display:none}
+  .note .words{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .note.how .words,.note.hatch .words{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .note.say{flex-direction:column;align-items:flex-start;justify-content:center}
+  .note .words b,.cant b{font:500 10.5px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink)}
+  .note.bad .words b{color:var(--acc)}
+  .note .words span,.cant span{font-size:12px;line-height:1.35;color:var(--ink-2)}
+  .top>.act{grid-column:6;padding:0;align-items:stretch}
+  .top .steps{display:contents}
+  .top .fill{grid-column:span 3}
+  .top>.stub{grid-column:7;border-right:0;padding:0;justify-content:center}
+  .stub .cnt{font:500 11px var(--mono);letter-spacing:.04em;color:var(--ink-3)}
+  .top>.sf{grid-column:7;border-right:0;padding:0;justify-content:center;color:var(--ink)}
+  .top>.sf svg{width:24px;height:24px;display:block}
+  .top>.sf .sun{fill:var(--acc)}
+  .tile{width:26px;height:26px;background:#3d0e09;display:grid;place-items:center;flex:none;color:#ff7f6f}
+  .tile svg{width:20px;height:20px;display:block;overflow:visible}
+  .word{font:var(--dw) calc(27px*var(--hs))/1 var(--display);padding-top:5px;text-transform:uppercase;position:relative;top:var(--wy,0px)}
+  .word .x{text-transform:none;color:var(--ink-3);font-style:normal;margin:0 .04em}
+  /* the two views are the steps: a tab each */
+  .step{font:500 11px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2);text-decoration:none}
+  .top button.step{appearance:none;-webkit-appearance:none;background:none;border:0;border-right:1px solid var(--line);border-radius:0;margin:0;cursor:pointer;text-align:left}
+  .step b{font-weight:500;color:var(--ink-3);margin-right:-4px}
+  .step span{overflow:hidden;text-overflow:ellipsis}
+  .step.on{color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc)}
+  .step.on b{color:var(--acc)}
+  .step .n{margin-left:auto;color:var(--ink-3)}
+  .step:focus-visible{outline:2px solid var(--acc);outline-offset:-4px}
+  .btn2{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0 18px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+  .btn2.ink{background:var(--ink);color:#fff}
+  .btn2:focus-visible{outline:2px solid var(--acc);outline-offset:-4px}
+  .btn2.acc{background:var(--acc);color:#fff}
+  .btn2.acc:focus-visible{outline-color:#fff}
+  .btn2[disabled]{cursor:default}
+  .btn2.ink[disabled]{background:var(--ink-2)}
+  /* Connected: Connect FM-1 flips to the CRT's green and says Connected */
+  .btn2.crt{background:var(--p-bg);color:var(--p-ink);text-shadow:var(--p-glow);box-shadow:inset 0 0 22px rgba(0,0,0,.55)}
+  .btn2.crt>span{display:none}
+  /* Next sits in the rail under Connect FM-1, unlit until a kit is in the library, then in KB's red; on
+     the Library, the last step, the cell is hatched */
+  .top>.nx{grid-column:6;grid-row:2;display:flex;align-items:stretch;border-right:1px solid var(--line);min-width:0;white-space:nowrap;overflow:hidden}
+  .top>.nx .btn2{color:var(--ink-2)}
+  .top>.nx .btn2:hover{color:var(--ink)}
+  .top>.nx .btn2.acc{color:#fff}
+  .top>.nx.none{background:repeating-linear-gradient(-45deg,var(--line) 0 1px,transparent 1px 7px)}
+  /* A browser that can't talk to the FM-1, a phone above all: the how-to, the status picture and Connect FM-1
+     give way to the page's own words; Next and the steps stay, since building kits works anywhere */
+  .top>.cant{display:none}
+  .top.nomidi>.note,.top.nomidi>.st,.top.nomidi>.act{display:none}
+  .top.nomidi>.cant{display:flex;flex-direction:column;justify-content:center;gap:4px;grid-column:3/7;grid-row:1;padding:8px 18px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+
+  /* sections and type */
+  .sec{padding:18px 24px;border-bottom:1px solid var(--line);min-width:0}
+  .sec.flush{padding:0}
+  .hx{font:var(--dw) calc(56px*var(--hs))/.82 var(--display);margin:12px 0 0;padding-top:6px;text-transform:uppercase}
+  .h3{display:flex;justify-content:space-between;align-items:center;gap:12px;font:var(--dw) calc(26px*var(--hs))/.9 var(--display);margin:0;padding:2px 0 6px;border-bottom:1px solid var(--ink);text-transform:uppercase}
+  .h3 .lbl{font-size:10.5px}
+  .pg .mt{margin-top:12px}
+
+  /* buttons */
+  .btn{all:unset;box-sizing:border-box;display:inline-grid;grid-template-columns:auto 64px;height:64px;background:var(--ink);color:#fff;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+  .btn span{display:flex;align-items:center;gap:14px;padding:0 22px 0 26px}
+  .btn i{font-style:normal;display:grid;place-items:center;border-left:1px solid #3a3b38;font-size:14px}
+  .btn.sm{height:44px;grid-template-columns:auto 44px}
+  .btn.sm span{padding:0 16px 0 18px}
+  .btn.solo{grid-template-columns:auto}
+  .btn.wide{display:grid;width:100%;grid-template-columns:1fr 44px}
+  .btn.wide.solo{grid-template-columns:1fr}
+  .btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  .btn.line i{border-left-color:var(--ink)}
+  .btn[disabled]{background:var(--line);color:#fff;cursor:not-allowed}
+  .btn[disabled] i{border-left-color:#a3a49d}
+  .btn.line[disabled]{background:none;color:var(--ink-3);box-shadow:inset 0 0 0 1px var(--line)}
+  .btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .mini{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;min-width:28px;padding:0 9px;border:1px solid var(--ink);font:500 10px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;cursor:pointer;color:var(--ink)}
+  .mini[disabled]{border-color:var(--line);color:var(--ink-3);cursor:not-allowed}
+  .mini:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .mini.on{background:var(--ink);color:#fff}
+  .minis{display:flex;gap:6px;flex-wrap:wrap}
+  /* a button's name or the FM-1's own screen words in running text: no box, bold, in ink */
+  .ui{font:700 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--ink)}
+  code{font:400 11.5px var(--mono);overflow-wrap:anywhere}
+  .rows{list-style:none;margin:8px 0 0;padding:0;max-width:680px}
+  .rows li{position:relative;padding:8px 0 8px 18px;border-bottom:1px solid var(--hair);color:var(--ink-2)}
+  .rows li::before{content:"";position:absolute;left:0;top:14px;width:6px;height:6px;border:1px solid var(--ink-3)}
+  .rows li:last-child{border-bottom:0}
+
+  /* the question before a write */
+  .confirm{border:1px solid var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
+  .confirm h3{font:var(--dw) calc(30px*var(--hs))/.9 var(--display);margin:0;padding:18px 18px 0;text-transform:uppercase}
+  .confirm p{padding:10px 18px 0;color:var(--ink-2);font-size:13.5px;max-width:860px}
+  .confirm .btns{margin:18px 0 0;gap:0;border-top:1px solid var(--ink)}
+  .confirm .btns .btn{box-shadow:none}
+  .confirm .btns .btn.line{border-left:1px solid var(--ink)}
+
+  /* displays: Sample Found's phosphor CRT */
+  .display{position:relative;background:var(--p-bg);box-shadow:inset 0 0 22px rgba(0,0,0,.55);color:var(--p-ink);padding:14px 16px 12px}
+  .display::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.30) 0 1px,transparent 1px 3px)}
+  .display .row{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;font:500 10px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--p-dim)}
+
+  /* fields */
+  .fld{display:grid;gap:6px;min-width:0}
+  .inp{all:unset;box-sizing:border-box;font:500 17px/1 var(--sans);letter-spacing:.01em;padding:6px 0 7px;border-bottom:1px solid var(--ink);width:100%}
+  .inp:focus{border-bottom:2px solid var(--ink);padding-bottom:6px}
+  .inp[disabled]{border-bottom-color:var(--line);color:var(--ink-3)}
+  .inp::placeholder{color:var(--ink-3)}
+  .selw{position:relative;display:block}
+  .sel{appearance:none;-webkit-appearance:none;width:100%;font:500 12.5px var(--sans);color:var(--ink);border:0;border-bottom:1px solid var(--ink);border-radius:0;padding:7px 22px 7px 0;background:transparent}
+  .sel:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .sel[disabled]{color:var(--ink-3);border-bottom-color:var(--line)}
+  .selw svg{position:absolute;right:2px;top:50%;width:10px;height:10px;margin-top:-5px;pointer-events:none}
+
+  /* the slots */
+  .slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+  .slot{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 34px auto;gap:7px 8px;padding:10px 14px 12px;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);cursor:grab;min-width:0;touch-action:manipulation}
+  .slot[draggable="true"]{-webkit-user-drag:element}     /* all:unset takes the browser's own dragging off */
+  .slot:nth-child(4n){border-right:0}
+  .slot .sh{grid-column:1/3;display:flex;align-items:center;gap:8px;font:500 10.5px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+  .slot .sh b{font-weight:500;color:var(--ink)}
+  .slot .sh .gp{display:flex;align-items:center;gap:6px;overflow:hidden}
+  .slot .sh .si{margin-left:auto}
+  .slot svg{grid-column:1/3;width:100%;height:34px;display:block}
+  .slot polygon{fill:var(--ink)}
+  .slot .cutr{fill:var(--paper);opacity:.75}
+  .slot .ew{stroke:var(--line);stroke-dasharray:3 3}
+  .slot .nm{font-weight:500;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .slot .ln{font:400 11px var(--mono);color:var(--ink-2)}
+  .slot.empty{cursor:pointer}
+  .slot.empty .nm{color:var(--ink-3);font-weight:400}
+  .slot.on{background:var(--ink);color:#fff}
+  .slot.on .sh,.slot.on .ln{color:#a9aaa3}
+  .slot.on .sh b{color:#fff}
+  .slot.on polygon{fill:#fff}
+  .slot.on .cutr{fill:var(--ink)}
+  .slot.on .ew{stroke:#4a4b46}
+  .slot.on.empty .nm{color:#a9aaa3}
+  .slot.over{outline:2px dashed var(--acc);outline-offset:-4px}
+  .slot.hit{background:var(--ink-2)}
+  .slot:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+  .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--hair);margin-top:14px}
+  .dh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .dh .dt{display:flex;align-items:center;gap:10px}
+  .trim{margin-top:14px}
+  /* The wave is the trim control: the end goes to the frame under the pointer. Its track sits 9 px in from
+     each side, so the grip shows whole at either end; past the track's right edge is the whole sound. A
+     reversed slot's wave is turned around, cut and all. */
+  .trim .tw{position:relative;height:56px;margin-top:8px;cursor:col-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:hidden;z-index:1}
+  .trim .tw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .trim .track{position:absolute;top:0;bottom:0;left:9px;right:9px}
+  .trim .track.rev{transform:scaleX(-1)}
+  .trim .track svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .trim polygon{fill:var(--p-ink)}
+  .trim .cut{position:absolute;top:0;bottom:0;right:-9px;margin-left:-1px;border-left:2px solid var(--p-ink);background:rgba(8,37,29,.8);pointer-events:none}
+  .trim .cut.off{background:none}
+  .trim .cut::before{content:"";position:absolute;left:-6px;top:50%;width:10px;height:22px;margin-top:-11px;background:var(--p-ink);box-shadow:0 0 0 2px var(--p-bg)}
+  .trim .none{height:56px;margin-top:8px;display:grid;place-items:center;text-align:center;font:500 10px/1.4 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--p-dim);border:1px dashed var(--p-dim)}
+
+  /* the kit length */
+  .mr{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .big{display:flex;align-items:baseline;gap:10px;margin-top:8px}
+  .big .num{font:var(--dw) calc(44px*var(--hs))/.85 var(--display);padding-top:4px}
+  .big .of{font:400 11.5px var(--mono);color:var(--ink-2)}
+  .meter{height:3px;background:var(--hair);margin-top:10px}
+  .meter i{display:block;height:100%;background:var(--green)}
+  .over .meter i{background:var(--acc)}
+  .over .nc{color:var(--acc)}
+  /* the add box */
+  .drop{all:unset;box-sizing:border-box;display:grid;justify-items:center;gap:6px;width:100%;padding:18px 18px 20px;cursor:pointer;border-bottom:1px solid var(--line)}
+  .drop .cap{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+  .drop:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+  @keyframes bkrun{to{stroke-dashoffset:-6}}
+
+  /* the library */
+  .bank .row .big{margin:0}
+  .bank .big .num{font:var(--dw) calc(40px*var(--hs))/.85 var(--display);color:var(--p-ink);text-shadow:var(--p-glow)}
+  .bank .big .of{color:var(--p-dim)}
+  .bank.over .big .num,.bank.over #lFree{color:var(--warn)}
+  .lbar{display:flex;height:30px;margin-top:12px;background:var(--p-off);position:relative;overflow:hidden}
+  .lbar span{display:grid;place-items:center;flex:0 0 auto;font:500 11px var(--mono);color:var(--p-bg);background:var(--p-ink);box-shadow:var(--p-glow);border-right:2px solid var(--p-bg);overflow:hidden}
+  .lbar span.alt{background:#4fc897}
+  /* where a kit pointed at would land */
+  .lbar span.ghost{background:repeating-linear-gradient(135deg,var(--p-ink) 0 2px,transparent 2px 6px);box-shadow:none;border-right:0}
+  .lbar span.ghost.no{background:repeating-linear-gradient(135deg,var(--warn) 0 2px,transparent 2px 6px)}
+  .ticks{position:relative;height:16px;margin-top:6px;font:500 10px var(--mono);letter-spacing:.06em;color:var(--p-dim)}
+  .ticks span{position:absolute;top:0;border-left:1px solid var(--p-dim);padding-left:5px;line-height:1.2}
+  .ticks span.end{right:0;border-left:0;border-right:1px solid var(--p-dim);padding:0 5px 0 0}
+  .kl{list-style:none;margin:0;padding:0;min-height:52px}
+  .kl.over{outline:2px dashed var(--acc);outline-offset:-3px}
+  .kr{display:grid;grid-template-columns:28px minmax(0,1fr) 64px 56px 116px auto;gap:12px;align-items:center;min-height:52px;padding:6px 24px;border-bottom:1px solid var(--hair)}
+  .kr:last-child{border-bottom:0}
+  .kr .nm{font-weight:500;font-size:12.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kr .from{font:400 10.5px var(--mono);color:var(--ink-3);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kr .from .ns{color:var(--acc)}
+  .kr .len{font:400 11.5px var(--mono);text-align:right}
+  .kr .stat{display:flex;align-items:center;gap:7px;font:500 10px var(--mono);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+  .kr .over{font:500 10px var(--mono);letter-spacing:.06em;color:var(--ink-2);white-space:nowrap}
+  .kr.nofit .nm,.kr.nofit .len{color:var(--ink-2)}
+  .kr .mini[aria-pressed="true"]{background:var(--p-bg);color:var(--p-ink);border-color:var(--p-bg)}
+  .kl .empty-lib{padding:16px 24px;color:var(--ink-2)}
+  .ol{list-style:none;margin:0;padding:0}
+  .or{display:grid;grid-template-columns:24px minmax(0,1fr) 52px auto;gap:5px 12px;align-items:center;padding:9px 24px;border-bottom:1px solid var(--hair)}
+  .or .ix{width:24px;height:24px;display:grid;place-items:center;background:var(--ink);color:#fff;font:500 11px var(--mono)}
+  .or .len{font:400 11.5px var(--mono);text-align:right}
+  .or.built .ix{background:none;color:var(--ink-3);box-shadow:inset 0 0 0 1px var(--line)}
+  /* On the FM-1's screen names: an underlined field in bold mono capitals in ink, the way the FM-1's own screen
+     words are set in the notes; the 808's name the same, without the field */
+  .or .scr{all:unset;box-sizing:border-box;width:100%;max-width:150px;font:700 14px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);padding:6px 0 7px;border-bottom:1px solid var(--ink)}
+  .or .scr:focus{border-bottom-width:2px;padding-bottom:6px}
+  .or .nm808{font:700 14px/1 var(--mono);letter-spacing:.06em;color:var(--ink);padding:6px 0 7px;justify-self:start}
+  /* what the FM-1 holds now, under Already on the FM-1 */
+  .held{margin-top:8px;font-size:12px;line-height:1.35;color:var(--ink-2)}
+  .held .ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 12px}
+  .held .u{display:inline-flex;align-items:center;gap:6px;font:700 10px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+  .held .u b{font-weight:500;color:var(--ink-3)}
+
+  /* footer */
+  .foot{border-top:1px solid var(--line)}
+  .foot>div{padding:14px 18px 28px;min-width:0}
+  .foot .ver{grid-column:1/3;border-right:1px solid var(--line);font:500 10.5px/1.6 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+  .foot .ver .sig{text-transform:none;letter-spacing:.02em;color:var(--ink)}
+  .foot .cred{grid-column:3/8;display:grid;gap:8px;font-size:12px;color:var(--ink-2);padding-left:24px}
+  .foot .cred p{max-width:880px;overflow-wrap:anywhere}
+  .foot summary{font:500 10.5px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink);cursor:pointer}
+  .foot .legal>summary{justify-content:flex-start}
+  .foot .legal>summary::after{margin-left:2px}
+  .foot .legal p{margin-top:10px}
+  .foot .legal details{margin-top:10px}
+  .foot .legal pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 11px/1.5 var(--mono);max-height:60vh;overflow:auto;margin:10px 0 0;padding:12px;border:1px solid var(--hair);color:var(--ink-2)}
+
+  /* Opener A: the outlined step number over cells 1 and 2, the headline beside it, two short lines under it */
+  .op-a .open{border-bottom:1px solid var(--line)}
+  .op-a .open>.num{border-right:1px solid var(--line);display:flex;align-items:flex-end;padding:30px 24px 16px;min-height:232px}
+  .op-a .open>.num span{font:var(--dw) 236px/.71 var(--display);color:transparent;-webkit-text-stroke:1.25px var(--ink);letter-spacing:-.01em}
+  .op-a .open>.ttl{padding:24px;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;min-width:0;container-type:inline-size}
+  .op-a .open .hx{font-size:112px;margin:0;padding:0;line-height:.71}
+  /* A headline longer than its box shrinks to one line rather than wrap: at line-height .71 two lines would touch */
+  .op-a .open .hx.fit{font-size:min(112px,15cqi)}
+  .op-a .open .lede{font-size:22px;line-height:1.2;color:var(--ink);max-width:60ch;margin:0}
+  /* the notes, each rolled up under its label, closed until asked for, one open at a time */
+  .roll>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;font:500 10.5px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink)}
+  .roll>summary::-webkit-details-marker{display:none}
+  .roll>summary::after{content:"+";font:500 14px/1 var(--mono);flex:none;width:16px;text-align:center}
+  .roll[open]>summary::after{content:"-"}
+  .roll>summary:hover{color:var(--ink-2)}
+  .roll>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+  .wel>*{grid-row:1;min-width:0}
+  .wel .whats{border-right:1px solid var(--line)}
+  .whats .roll{border-bottom:1px solid var(--hair)}
+  .whats .roll>summary{padding:20px 24px}
+  .whats .rows{margin:0;padding:0 24px 14px}
+
+  @media (max-width:1240px){
+    .top .step{padding:0 12px;letter-spacing:.05em}
+    .top .btn2{padding:0 12px;letter-spacing:.05em}
+  }
+  @media (min-width:901px) and (max-width:1040px){
+    .top .btn2>span{display:none}
+  }
+  @media (max-width:900px){
+    .g{grid-template-columns:minmax(0,1fr) 52px}
+    .g>*{grid-column:1/-1!important}
+    .top{grid-template-rows:none}
+    .top>.brand{grid-row:1;grid-column:1!important;height:52px}
+    .top>.sf{grid-row:1;grid-column:2!important;height:52px}
+    .top>.st,.top>.act{min-height:44px;border-right:0}
+    .top>.note{border-right:0}
+    .top .steps{display:flex;grid-column:1/-1;overflow-x:auto}
+    .steps.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+    .top .step{flex:none;height:44px}
+    .top .fill,.top>.stub{display:none}
+    .foot .ver{border-right:0}
+    .hx{font-size:calc(44px*var(--hs))}
+    .kv{grid-template-columns:minmax(0,1fr)}
+    .slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .slot:nth-child(2n){border-right:0}
+    .slot .sh{flex-wrap:wrap;white-space:normal}
+    .slot .sh .gp{width:100%}
+    .slot .sh .si{margin-left:0}
+    .slot.empty .nm{white-space:normal}
+    .kr{grid-template-columns:28px minmax(0,1fr) auto;padding:8px 16px}
+    .kr .len{display:none}
+    .kr>.minis{grid-column:2/4}
+    .kr .from{white-space:normal}
+    .foot .cred{padding-left:18px}
+    .op-a .open>.num{min-height:0;border-right:0;border-bottom:1px solid var(--line);padding:32px 18px 10px}
+    .op-a .open>.num span{font-size:120px}
+    .op-a .open .hx{font-size:64px}
+    .op-a .open .hx.fit{font-size:min(64px,15cqi)}
+    .op-a .open .lede{font-size:18px}
+    .wel>*{grid-row:auto}
+    .top.nomidi>.cant{grid-row:auto;padding:12px 18px;border-right:0}
+    .top>.nx{grid-row:auto;min-height:44px;border-right:0;border-bottom:1px solid var(--line)}
+    .wel .whats{border-right:0;border-top:1px solid var(--line)}
+    .whats .roll>summary{padding:18px}
+    .whats .rows{padding:0 18px 12px}
+  }
+
+  /* KB × FM-1 on Welcome's layout: the notes roll up under the number; the wide cell holds the work, on a
+     grid of its own whose lines are the page's (columns 3 to 6, then the 52 px cell), with a one-line caption
+     under it that says what the page last did, or what it's ready for. */
+  .asmw .work{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 52px;align-content:start;min-width:0}
+  .asmw .w-l{grid-column:1/4;border-right:1px solid var(--line);min-width:0}
+  .asmw .w-r{grid-column:4/6;min-width:0}
+  .asmw .w-all,.asmw .slots{grid-column:1/6}
+  .asmw .slots{border-top:0;border-bottom:1px solid var(--line)}
+  .asmw .w-r.side{border-bottom:1px solid var(--line);display:flex;flex-direction:column}
+  /* what just happened stays in view, however long the page: it rides at the window's foot until its own place */
+  .asmw .work>.cap{margin:0;padding:14px 24px 16px;overflow-wrap:anywhere;position:sticky;bottom:0;z-index:3;background:var(--paper);border-top:1px solid var(--line)}
+  .confirm,.asmw .work :is(button,input,select,[tabindex]){scroll-margin-bottom:110px}
+  .asmw .cap .warn{color:var(--acc)}
+  .asmw .work>.cap:focus{outline:none}.asmw .work>.cap:focus-visible{outline:2px solid var(--acc);outline-offset:-4px}
+  @media (max-width:374px){.asmw .onfm .or{padding-left:10px;padding-right:10px;column-gap:8px;grid-template-columns:24px minmax(0,1fr) 46px auto}}
+  .asmw .kv.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .asmw .kv.two>*{display:grid;gap:5px;align-content:start;padding:10px 14px 12px 0;border-bottom:1px solid var(--hair);min-width:0}
+  .asmw .kv.two>*+*{padding-left:14px;border-left:1px solid var(--hair)}
+  .asmw .yours .pad{padding:18px 24px 14px}
+  .asmw .kr{grid-template-columns:28px minmax(0,1fr) 56px 116px auto}
+  .asmw .btn.reading{background:linear-gradient(90deg,var(--acc) 0 var(--p,0%),var(--ink) var(--p,0%));color:#fff;box-shadow:none;cursor:default}
+  .asmw .btn.reading i{display:none}
+  .asmw .btn.reading.wide{grid-template-columns:1fr}
+  /* the add box's drawing and words fit the narrow column at any width */
+  .asmw .drop svg.addpic{width:100%;max-width:240px;height:auto;overflow:visible;color:var(--ink);display:block}
+  .asmw .drop .cap{white-space:normal;text-align:center}
+  .asmw .w-r .drop{flex:1;align-content:center;border-bottom:0}
+  .addpic *{vector-effect:non-scaling-stroke}
+  .addpic .pf{fill:var(--paper)}
+  .addpic text{font:500 9px var(--mono);letter-spacing:.04em;fill:currentColor;stroke:none}
+  .addpic text.ix{font-size:8px;text-anchor:middle;fill:var(--ink-3)}
+  .addpic .br{stroke-dasharray:3 3}
+  .addpic .arr{stroke:var(--ink-3)}
+  .drop:hover .addpic .br,.drop.over .addpic .br{stroke:var(--acc);animation:bkrun .6s linear infinite}
+  /* FRANK: GH SNARE [S3] needs 177 px with its tracking, 154 without. From 1,071 to 1,240 px the labels drop
+     their tracking; from 901 to 1,070 the slots go two across, as on a phone, so every label stays on one line. */
+  @media (min-width:1071px) and (max-width:1240px){.asmw .slot{padding:10px 12px 12px}.asmw .slot .sh{font-size:10px;letter-spacing:0}}
+  @media (min-width:901px) and (max-width:1070px){.asmw .slots{grid-template-columns:repeat(2,minmax(0,1fr))}.asmw .slot:nth-child(4n){border-right:1px solid var(--hair)}.asmw .slot:nth-child(2n){border-right:0}}
+  /* the picked slot: its buttons wrap to the left; Move to slot is the other slots alone beside MOVE, on the
+     slot name's line, its underline level with the name's */
+  .asmw .dh .minis{margin-left:0}
+  .asmw .mvrow{display:flex;align-items:flex-end;gap:10px}
+  .asmw .mvrow .selw{flex:none}
+  .asmw .sel.mv{width:auto;min-width:86px;height:34px;font:500 17px/1 var(--sans);padding:6px 24px 7px 0}
+  .asmw svg.rev{transform:scaleX(-1)}
+  /* the preview groove and its three buttons across the bottom in four even columns, on the slots' lines */
+  .asmw .prev{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;padding:0}
+  .asmw .prev>*{margin:16px 14px 18px}
+  .asmw .prev .btn,.asmw .rc .btn{letter-spacing:.04em}
+  .asmw .prev .btn.sm,.asmw .rc .btn.sm{height:auto;min-height:44px}
+  .asmw .prev .btn.sm span,.asmw .rc .btn.sm span{padding:10px 12px 10px 16px;gap:10px;line-height:1.35}
+  .asmw .prev .btn.wide{width:auto}
+  @media (min-width:901px) and (max-width:1070px){.asmw .prev{grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:14px}.asmw .prev>*{margin:14px 14px 4px}}
+  @media (min-width:1071px) and (max-width:1400px){.asmw .prev .btn.sm{min-height:50px}}
+  /* the top row: the kit's name and its length in two equal boxes, split on the slots' middle line, labels level */
+  .asmw .kitrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
+  .asmw .kitrow>.sec{border-bottom:0;padding-top:14px;padding-bottom:14px;height:103px}
+  .asmw .kitrow>.sec:first-child{border-right:1px solid var(--line)}
+  .asmw .knrow{display:flex;align-items:flex-end;gap:12px}
+  .asmw .knrow .inp{flex:1;min-width:0}
+  /* The kit row and both rows of slots are 103 px with their lines, and each closed note half that, so every
+     second note's line lands on a row's line. Above 900 px, where the two sit side by side. */
+  @media (min-width:901px){
+    .asmw .slot{height:103px}
+    .asmw .kitrow>.sec{height:102px}
+    .asmw:has(.kitrow) .whats .roll>summary{box-sizing:border-box;height:50.5px;padding-top:0;padding-bottom:0}
+  }
+  /* The Library's Load onto the FM-1: the list and the two boxes beside it share one grid's rows, 55 px each, so each
+     box's line is a row's line. Which rows each box spans follows what's in it (layoutOnFm in assemble.js). */
+  .asmw .onfm{grid-column:1/6;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 52px;border-bottom:1px solid var(--line)}
+  .asmw .onfm>.onhead,.asmw .onfm .or{grid-column:1/4;border-right:1px solid var(--line)}
+  .asmw .onfm>.ol{display:contents}
+  .asmw .onfm .or:last-child{border-bottom:0}
+  .asmw .onfm>.rc{grid-column:4/6;padding:16px 24px;min-width:0}
+  .asmw .onfm>.r1{grid-row:1/4;border-bottom:1px solid var(--line)}
+  .asmw .onfm>.r2{grid-row:4/6}
+  .asmw .onfm .rc .btn.wide+.btn.wide,.asmw .onfm .rc .why+.btn.wide{margin-top:8px}
+  /* Why the button over it can't be pressed, right under it (2026-11-09). */
+  .asmw .onfm .why{margin:6px 0 0;font-size:12px;line-height:1.35;color:var(--ink-2)}
+  .asmw .onfm .why:empty{display:none}
+  .confirm .gone{padding-top:6px}
+  .confirm .gone b{color:var(--ink)}
+  .asmw .onfm .rc .minis{margin-top:8px}
+  .onhead{padding:16px 24px 0}
+  .onhead .h3{margin-bottom:0}
+  .asmw .confirm{grid-column:1/6;border:0;border-bottom:1px solid var(--line)}
+  .asmw .confirm h3{padding:18px 24px 0}
+  .asmw .confirm p{padding:10px 24px 0}
+  .libtools{display:flex;align-items:flex-end;gap:16px;margin-top:14px;flex-wrap:wrap}
+  .libtools .fld{flex:1;max-width:360px;min-width:140px}
+  .libtools .minis{margin-left:auto}
+  /* seconds stay a lowercase s: an uppercase label would read 7.68 S */
+  .pg .nc,.bank .row,.kr .over{text-transform:none}
+  @media (min-width:901px){
+    .asmw .onfm>.onhead{padding-top:18px;height:55px}
+    .asmw .onfm .or{height:55px;padding-top:0;padding-bottom:0}
+  }
+  @media (max-width:900px){
+    .asmw .work{display:block}
+    .asmw .w-l{border-right:0}
+    .asmw .kv.two{grid-template-columns:minmax(0,1fr)}
+    .asmw .kv.two>*+*{padding-left:0;border-left:0}
+    .asmw .kr{grid-template-columns:28px minmax(0,1fr) auto}
+    .asmw .work>.cap{padding:12px 18px 14px}
+    .asmw .prev{grid-template-columns:minmax(0,1fr);padding:6px 0 12px}
+    .asmw .prev>*{margin:8px 18px}
+    .asmw .kitrow{grid-template-columns:minmax(0,1fr)}
+    .asmw .kitrow>.sec{height:auto}
+    .asmw .kitrow>.sec:first-child{border-right:0;border-bottom:1px solid var(--line)}
+    .asmw .onfm{display:block}
+    .asmw .onfm>.ol{display:block}
+    .asmw .onfm>.onhead,.asmw .onfm .or{border-right:0}
+    .asmw .onfm .or.fill{display:none}
+    .asmw .onfm>.rc{border-top:1px solid var(--line);padding:16px 18px}
+    .asmw .onfm>.r1{border-bottom:0}
+    .sec{padding:16px 18px}
+    .onhead{padding:16px 18px 0}
+    .or{padding:9px 18px}
+    .asmw .yours .pad{padding:16px 18px 12px}
+    .kl .empty-lib{padding:14px 18px}
+  }
+  /* on a phone the 15 s tick runs into the 19.55 s end */
+  @media (max-width:560px){.ticks span:nth-child(4){display:none}}
+  @media (prefers-reduced-motion:reduce){.drop:hover .addpic .br,.drop.over .addpic .br{animation:none}}
+</style>
+<meta name="theme-color" content="#ecede9">
+<style>
+/*@look site.css*//*@look skin.css*/</style>
+/*@look scheme.html*/
+</head>
+<body class="kb">
+/*@look bar.html*/
+<div class="pg asm">
+  <header class="g top" id="top">
+    <div class="note how" id="how" title="Plug the FM-1 in by USB, switch it on, press Connect FM-1, and allow MIDI if Chrome asks."><svg class="howto" viewBox="0 0 424 40" width="424" height="40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(0 0)"><text class="n" x="2" y="10">1</text><path d="M8 20H34"/><rect x="34" y="16.5" width="11" height="7" rx="1.5"/><rect class="solid" x="45" y="18" width="4.5" height="4" rx="1"/><path class="arr" d="M52 20H59M56.5 17.5L59 20L56.5 22.5"/><rect class="solid" x="61.6" y="18" width="1.6" height="4" rx=".5"/><rect x="63" y="10" width="34" height="20" rx="3"/><circle class="solid" cx="66.06" cy="14.0" r=".9"/><circle class="solid" cx="66.06" cy="18.0" r=".9"/><circle class="solid" cx="69.46" cy="14.0" r=".9"/><circle class="solid" cx="69.46" cy="18.0" r=".9"/><circle class="solid" cx="83.4" cy="14.0" r=".9"/><circle class="solid" cx="86.8" cy="14.0" r=".9"/><circle class="solid" cx="90.2" cy="14.0" r=".9"/><circle class="solid" cx="93.6" cy="14.0" r=".9"/><rect x="64.19" y="22.0" width="31.62" height="6.0" rx="1.2"/><path d="M66.17 24.4V26.8M70.12 24.4V26.8M74.07 24.4V26.8M78.02 24.4V26.8M81.98 24.4V26.8M85.93 24.4V26.8M89.88 24.4V26.8M93.83 24.4V26.8"/><rect x="71.64" y="11.8" width="8.09" height="8.0" rx=".8"/></g><path class="sep" d="M104.0 3V37"/><g transform="translate(108 0)"><text class="n" x="2" y="10">2</text><path d="M19.2 15.2A7 7 0 1 0 28.8 15.2"/><path d="M24 11.5V19.5"/><path class="arr" d="M37 20H45M42.5 17.5L45 20L42.5 22.5"/><rect x="51" y="10" width="34" height="20" rx="3"/><circle class="solid" cx="54.06" cy="14.0" r=".9"/><circle class="solid" cx="54.06" cy="18.0" r=".9"/><circle class="solid" cx="57.46" cy="14.0" r=".9"/><circle class="solid" cx="57.46" cy="18.0" r=".9"/><circle class="solid" cx="71.4" cy="14.0" r=".9"/><circle class="solid" cx="74.8" cy="14.0" r=".9"/><circle class="solid" cx="78.2" cy="14.0" r=".9"/><circle class="solid" cx="81.6" cy="14.0" r=".9"/><rect x="52.19" y="22.0" width="31.62" height="6.0" rx="1.2"/><path d="M54.17 24.4V26.8M58.12 24.4V26.8M62.07 24.4V26.8M66.02 24.4V26.8M69.98 24.4V26.8M73.93 24.4V26.8M77.88 24.4V26.8M81.83 24.4V26.8"/><rect class="lit" x="59.64" y="11.8" width="8.09" height="8.0" rx=".8"/><path class="lane" d="M60.94 14.36H66.43M60.94 15.8H66.43M60.94 17.24H66.43" stroke-dasharray=".9 1.1"/></g><path class="sep" d="M212.0 3V37"/><g transform="translate(216 0)"><text class="n" x="2" y="10">3</text><rect class="solid" x="22" y="11" width="50" height="16"/><path class="paper" d="M60 11V27M63 19H69M66.5 16.5L69 19L66.5 21.5"/><path d="M28 19H52" class="paper" stroke-dasharray="1.6 1.4"/><path class="cur" d="M52 22L52 33L54.8 30.4L56.8 34.6L58.6 33.8L56.6 29.6L60.4 29.6Z"/><path class="arr" d="M47 25L44.5 27M49 29.5L47 32.5"/></g><path class="sep" d="M320.0 3V37"/><g transform="translate(324 0)"><text class="n" x="2" y="10">4</text><rect x="18" y="5" width="64" height="30" rx="2"/><path d="M23 11.5H62M23 16H50"/><rect x="36" y="23.5" width="18" height="6.5" rx="1"/><rect class="solid" x="57" y="23.5" width="20" height="6.5" rx="1"/><path class="cur" d="M70 27L70 38L72.8 35.4L74.8 39.6L76.6 38.8L74.6 34.6L78.4 34.6Z"/></g></g></svg><span class="words"><b id="devTitle">FM-1 not connected</b><span id="devNote">Plug the FM-1 in by USB, switch it on, press Connect FM-1, and allow MIDI if Chrome asks.</span></span></div>
+    <div class="st" id="st" role="status" title="FM-1 not connected"><svg class="link" viewBox="0 0 196 36" width="196" height="36" aria-hidden="true"><g class="ln" fill="none" stroke="currentColor" stroke-width="1"><rect x="1.5" y="1.5" width="57" height="33" rx="5"/><circle cx="5.72" cy="6.68" r="1.6"/><circle cx="5.72" cy="12.52" r="1.6"/><circle cx="11.99" cy="6.68" r="1.6"/><circle cx="11.99" cy="12.52" r="1.6"/><rect x="4.92" y="16.35" width="8.55" height="2.2" rx="1.1"/><circle cx="33.59" cy="6.48" r="1.6"/><circle cx="40.09" cy="6.48" r="1.6"/><circle cx="46.64" cy="6.48" r="1.6"/><circle cx="53.09" cy="6.48" r="1.6"/><rect x="31.71" y="10.9" width="23.65" height="7.26" rx="1"/><path d="M31.71 14.53H55.36"/><rect x="3.5" y="20.8" width="53.01" height="11.38" rx="2"/><path d="M5.16 27.06V30.81M8.47 27.06V30.81M11.78 27.06V30.81M15.1 27.06V30.81M18.41 27.06V30.81M21.72 27.06V30.81M25.04 27.06V30.81M28.35 27.06V30.81M31.66 27.06V30.81M34.97 27.06V30.81M38.29 27.06V30.81M41.6 27.06V30.81M44.91 27.06V30.81M48.23 27.06V30.81M51.54 27.06V30.81M54.85 27.06V30.81M6.81 22.39V25.35M10.13 22.39V25.35M13.44 22.39V25.35M20.07 22.39V25.35M23.38 22.39V25.35M30.0 22.39V25.35M33.32 22.39V25.35M36.63 22.39V25.35M43.26 22.39V25.35M46.57 22.39V25.35M53.2 22.39V25.35"/><rect class="scr" x="15.98" y="3.94" width="13.57" height="13.1" rx="1.5"/><path class="lanes" d="M17.98 7.87H27.55M17.98 10.49H27.55M17.98 13.11H27.55" stroke-dasharray="1.2 1.6"/><rect x="148.5" y="1.5" width="41" height="5" rx="1"/><rect x="148.5" y="8.5" width="41" height="26" rx="2"/><path d="M152.5 12H185.5M152.5 15H185.5M152.5 18H185.5M152.5 21H185.5" stroke-dasharray="2.2 1.3"/><path d="M152.5 24H158.5M163.5 24H174.5M179.5 24H185.5" stroke-dasharray="2.2 1.3"/><rect x="161.5" y="26.5" width="15" height="5.5" rx="1"/><path class="on" d="M59 20H141"/><path class="off" d="M59 20H120"/></g><rect class="on plug" x="141" y="18.25" width="7.5" height="3.5"/><rect class="off plug" x="120" y="18.25" width="7.5" height="3.5"/><path class="off" d="M127.5 19.25h3M127.5 20.75h3" stroke="currentColor" stroke-width="1"/></svg><span class="vh" id="devState">FM-1 not connected</span></div>
+    <div class="act"><button class="btn2 ink" id="connect" type="button">Connect FM-1<span aria-hidden="true">&#x2192;</span></button></div>
+    <div class="cant" role="status"><b>This browser can't talk to the FM-1</b><span>Build kits and save the library here, then write it from Chrome on a Mac or PC.</span></div>
+    <div class="nx" id="nx"><button class="btn2" id="next" type="button">Next: Library<span aria-hidden="true">&#x2192;</span></button></div>
+    <span class="sf" aria-hidden="true"></span>
+    <nav class="steps" role="tablist" aria-label="Views">
+      <button class="step on" type="button" role="tab" id="tabKit" aria-selected="true" aria-controls="viewKit"><b>01</b><span>Build a kit</span></button>
+      <button class="step" type="button" role="tab" id="tabLib" aria-selected="false" aria-controls="viewLib"><b>02</b><span>Library</span><span class="n" id="libCount"></span></button>
+      <span class="fill"></span>
+    </nav>
+    <div class="stub"><span class="cnt" id="onCount" title="Kits to load onto the FM-1, of the 16 it holds">0/16</span></div>
+  </header>
+
+  <main class="op-a">
+    <div id="viewKit" role="tabpanel" aria-labelledby="tabKit">
+      <section class="g open">
+        <div class="num name" style="grid-column:1/3" aria-hidden="true"><span>KB</span></div>
+<div class="ttl" style="grid-column:3/8"><h1 class="hx">Making the pieces fit.</h1><p class="lede what">KB surfs your WAV files and comes back with a kit.</p><p class="lede what">Drop in WAVs or a folder. They fill the eight slots in name order.</p></div>      </section>
+      <div class="g wel asmw">
+        <div class="work" style="grid-column:3/8">
+          <div class="kitrow w-all">
+            <section class="sec kn">
+              <div class="fld"><label class="lbl" for="kitName">Kit name</label><div class="knrow"><input class="inp" id="kitName" type="text" maxlength="60" placeholder="Name this kit" autocomplete="off" spellcheck="false"><button class="mini" id="undo" type="button" disabled>&#x21BA;&#xFE0E; Undo</button></div></div>
+            </section>
+            <section class="sec" id="meter">
+              <div class="mr"><span class="lbl">Kit length</span><span class="lbl nc" id="free">19.54 s free</span></div>
+              <div class="big"><span class="num" id="used">0.00 s</span><span class="of" title="A kit file holds 19.55 s; on the FM-1 list a kit shares the bank with the list itself">of 19.54 s</span></div>
+              <div class="meter" aria-hidden="true"><i id="bar" style="width:0%"></i></div>
+            </section>
+          </div>
+          <div class="slots" id="slots"></div>
+          <section class="sec w-l" id="detail"></section>
+          <aside class="w-r side">
+            <button class="drop" id="addBox" type="button"><svg class="addpic" viewBox="0 0 240 132" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><g class="sh"><path class="pf" d="M8.5 3.5H38.5L48.5 13.5V53.5H8.5Z"/><path d="M38.5 3.5V13.5H48.5"/><text x="14.5" y="47.5"></text></g><g class="sh"><path class="pf" d="M14.5 9.5H44.5L54.5 19.5V59.5H14.5Z"/><path d="M44.5 9.5V19.5H54.5"/><path d="M20.5 37.5h3l2-7 3 13 3-10 2 6 2-3 3 2h5"/><text x="20.5" y="53.5">WAV</text></g><g class="sh"><path class="pf" d="M14.5 75.5H44.5L54.5 85.5V125.5H14.5Z"/><path d="M44.5 75.5V85.5H54.5"/><rect x="19.5" y="84.5" width="5.5" height="5.5" rx="1"/><rect x="27.0" y="84.5" width="5.5" height="5.5" rx="1"/><rect x="34.5" y="84.5" width="5.5" height="5.5" rx="1"/><rect x="42.0" y="84.5" width="5.5" height="5.5" rx="1"/><rect x="19.5" y="92.0" width="5.5" height="5.5" rx="1"/><rect x="27.0" y="92.0" width="5.5" height="5.5" rx="1"/><rect x="34.5" y="92.0" width="5.5" height="5.5" rx="1"/><rect x="42.0" y="92.0" width="5.5" height="5.5" rx="1"/><text x="20.5" y="119.5">.FM1S</text></g><path class="br" d="M55 37H82M55 101H82"/><path d="M82 37V101M82 69H104"/><path class="arr" d="M100 65L104 69L100 73"/><rect x="112.5" y="44.5" width="26" height="20" rx="2"/><text class="ix" x="125.5" y="57.5">S1</text><rect x="142.5" y="44.5" width="26" height="20" rx="2"/><text class="ix" x="155.5" y="57.5">S2</text><rect x="172.5" y="44.5" width="26" height="20" rx="2"/><text class="ix" x="185.5" y="57.5">S3</text><rect x="202.5" y="44.5" width="26" height="20" rx="2"/><text class="ix" x="215.5" y="57.5">S4</text><rect x="112.5" y="68.5" width="26" height="20" rx="2"/><text class="ix" x="125.5" y="81.5">S5</text><rect x="142.5" y="68.5" width="26" height="20" rx="2"/><text class="ix" x="155.5" y="81.5">S6</text><rect x="172.5" y="68.5" width="26" height="20" rx="2"/><text class="ix" x="185.5" y="81.5">S7</text><rect x="202.5" y="68.5" width="26" height="20" rx="2"/><text class="ix" x="215.5" y="81.5">S8</text></g></svg><span class="cap">Add WAVs or a kit file</span></button>
+          </aside>
+          <section class="sec w-all prev">
+            <label class="fld"><span class="lbl">Preview groove</span><span class="selw"><select class="sel" id="grooveKit"></select><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4"></path></svg></span></label>
+            <button class="btn sm line wide solo" id="preview" type="button" disabled><span>&#x25B6;&#xFE0E; Preview kit</span></button>
+            <button class="btn sm wide" id="addLib" type="button" disabled><span>Save kit to library</span><i aria-hidden="true">&#x2192;</i></button>
+            <button class="btn sm line wide solo" id="save" type="button" disabled><span>&#x2B07;&#xFE0E; Save kit file (.fm1s)</span></button>
+          </section>
+          <p class="lbl cap w-all" id="cap" tabindex="-1" aria-live="polite"></p>
+        </div>
+        <div class="whats" style="grid-column:1/3" id="kitNotes">
+          <details class="roll" name="whatKit">
+            <summary>What each slot plays</summary>
+            <ul class="rows">
+              <li>Each slot plays one part in Frank, named on its label, like <span class="ui">Frank: Kick [S1]</span>. The slot decides the part.</li>
+              <li>To swap two slots, drag one onto the other or use <span class="ui">Move to slot</span>.</li>
+              <li>An empty ghost kick, ghost snare or pedal hat plays the kick, snare or closed hat instead.</li>
+              <li>On M-VAVE's own firmware, a slot is just a sampler slot.</li>
+            </ul>
+          </details>
+          <details class="roll" name="whatKit">
+            <summary>Adding sounds</summary>
+            <ul class="rows">
+              <li>A WAV dropped on a slot goes in that slot. Several WAVs, or a folder, fill the empty slots from [S1] up, in file-name order.</li>
+              <li>A kit file (.fm1s) opens whole, each sound back in its own slot.</li>
+              <li>Slot names hold up to 15 characters and are saved in the kit file.</li>
+            </ul>
+          </details>
+          <details class="roll" name="whatKit">
+            <summary>Trimming a sound</summary>
+            <ul class="rows">
+              <li>Drag on the wave to set where the sound ends. Arrow keys move the end 1 ms, Shift-arrow 10 ms. End brings back the whole sound.</li>
+              <li>Nothing is cut unless you trim it.</li>
+              <li><span class="ui">Reverse</span> stores the sound backward. The trim still sets where the original ends; what's left plays in reverse.</li>
+            </ul>
+          </details>
+          <details class="roll" name="whatKit">
+            <summary>How the FM-1 stores a kit</summary>
+            <ul class="rows">
+              <li>Frank × FM-1 holds up to 16 kits of 8 slots: about 19.5 seconds of sound, shared by every project.</li>
+              <li>Sounds are stored mono at 32 kHz with lossy compression: stereo folds to mono, and nothing above 16 kHz survives. <span class="ui">Play</span> lets you hear a slot as stored. Reversing a sound costs no extra time.</li>
+              <li>This page keeps no audio: save your kits as .fm1s files to keep them.</li>
+            </ul>
+          </details>
+          <details class="roll" name="whatKit">
+            <summary>Which FM-1s take kits</summary>
+            <ul class="rows">
+              <li>Frank × FM-1 /*@release*/ takes the whole library, up to 16 kits.</li>
+              <li>M-VAVE's Open firmware holds one kit: the first on the list. <a href="Frank%20%C3%97%20FM-1.html">Frank × FM-1</a> installs the firmware that holds 16.</li>
+              <li>M-VAVE's stock firmware can't take kits from here.</li>
+              <li>Writing needs Chrome on a Mac or PC. On a phone or tablet, build and save here, then write from a computer.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+      <input type="file" id="pickAny" accept=".wav,.fm1s" multiple hidden>
+      <input type="file" id="pickWav" accept=".wav" hidden>
+    </div>
+
+    <div id="viewLib" role="tabpanel" aria-labelledby="tabLib" hidden>
+      <section class="g open">
+        <div class="num" style="grid-column:1/3" aria-hidden="true"><span>02</span></div>
+        <div class="ttl" style="grid-column:3/8"><h1 class="hx fit">Kits for the FM-1</h1><p class="lede">PRESETS on Frank's KIT screen steps through them in this order, then the FM-1's own 808. If he's on the 808, turn it left to your kit.</p></div>
+      </section>
+      <p class="stop"><b>Writing replaces every kit on the FM-1,</b> in every project. The projects stay. Back up the FM-1's kits first.</p>
+      <div class="g wel asmw">
+        <div class="work" style="grid-column:3/8">
+          <section class="sec w-all">
+            <div class="display bank" id="lmeter">
+              <div class="row"><span class="big"><span class="num" id="lUsed">0.00 s</span><span class="of">of 19.55 s</span></span><span id="lFree">19.55 s free · 0 kits</span></div>
+              <div class="lbar" id="lbar" aria-hidden="true"></div>
+              <div class="ticks" aria-hidden="true"><span style="left:0">0 s</span><span style="left:25.575%">5 s</span><span style="left:51.151%">10 s</span><span style="left:76.726%">15 s</span><span class="end">19.55 s</span></div>
+            </div>
+          </section>
+          <section class="onfm w-all" id="onfm">
+            <div class="onhead"><h2 class="h3"><span>Load onto the FM-1</span><button class="mini" type="button" id="onClear" disabled>Clear</button></h2></div>
+            <ol class="ol" id="onlist"></ol>
+            <div class="rc r1" id="r1"><div class="rin">
+              <button class="btn sm wide" type="button" id="write" disabled aria-describedby="writeWhy"><span>Write kits to FM-1</span><i aria-hidden="true">&#x2192;</i></button>
+              <p class="why" id="writeWhy"></p>
+              <button class="btn sm line wide solo" type="button" id="saveLib" disabled><span>&#x2B07;&#xFE0E; Save library file (.fm1s)</span></button>
+            </div></div>
+            <div class="rc r2" id="r2"><div class="rin">
+              <div class="lbl">Already on the FM-1</div>
+              <div class="held" id="unit" hidden></div>
+              <div class="mt"><button class="btn sm line wide solo" type="button" id="backupKit" disabled aria-describedby="heldWhy"><span>Back up the FM-1's kits</span></button>
+                <button class="btn sm line wide solo" type="button" id="addHeld" disabled aria-describedby="heldWhy"><span>Add the FM-1's kits</span></button></div>
+              <p class="why" id="heldWhy"></p>
+              <div class="minis" id="backupActs" hidden><button class="mini" id="saveBackup" type="button">&#x2B07;&#xFE0E; Save backup again</button><button class="mini" id="openBackup" type="button">Open backup here</button></div>
+              <div class="minis" id="cancelRow" hidden><button class="mini" id="cancel" type="button">Cancel</button></div>
+            </div></div>
+          </section>
+          <section class="confirm" id="confirm" role="alertdialog" aria-labelledby="cTitle" aria-describedby="cText" hidden></section>
+          <section class="sec flush w-all yours">
+            <div class="pad">
+              <h2 class="h3"><span>Your kits<span id="libN"></span></span><span class="lbl" id="libFits"></span></h2>
+              <div class="libtools">
+                <label class="fld"><span class="lbl">Preview groove</span><span class="selw"><select class="sel" id="grooveLib"></select><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4"></path></svg></span></label>
+                <div class="minis"><button class="mini" id="libUndo" type="button" disabled>&#x21BA;&#xFE0E; Undo</button><button class="mini" id="libOpen" type="button">Add kit files</button></div>
+              </div>
+            </div>
+            <ul class="kl" id="klist"></ul>
+          </section>
+          <p class="lbl cap w-all" id="lCap" tabindex="-1" aria-live="polite"></p>
+        </div>
+        <div class="whats" style="grid-column:1/3" id="libNotes">
+          <details class="roll" name="whatLib">
+            <summary>Kits on the FM-1</summary>
+            <ul class="rows">
+              <li><span class="ui">EDIT</span> opens the KIT screen. PRESETS steps through these kits in order, then the built-in 808.</li>
+              <li>If Frank was playing the 808 when you write your first kits, he stays on it: turn PRESETS left to your kit.</li>
+              <li>Up to 16 kits, about 19.5 seconds in all. Point at a kit to see where it would land on the meter.</li>
+              <li>A kit keeps its saved KIT settings wherever it moves on the list, as long as its sounds and slot names stay the same.</li>
+            </ul>
+          </details>
+          <details class="roll" name="whatLib">
+            <summary>Screen names</summary>
+            <ul class="rows">
+              <li>The name on the FM-1's screen: up to 10 capitals. Letters, numbers, spaces and most punctuation work; ` { | } ~ and accents don't.</li>
+            </ul>
+          </details>
+          <details class="roll" name="whatLib">
+            <summary>Before you write</summary>
+            <ul class="rows">
+              <li>Back up first: <span class="ui">Back up the FM-1's kits</span> saves every kit on it as one .fm1s file.</li>
+              <li>Writing replaces every kit on the FM-1, in every project. Playback stops while it writes.</li>
+              <li>This page keeps no audio. <span class="ui">Save library file</span> saves the list; <span class="ui">Add kit files</span> brings it back in order, names and all.</li>
+            </ul>
+          </details>
+          <details class="roll" name="whatLib">
+            <summary>The preview groove</summary>
+            <ul class="rows">
+              <li>One groove from each of Frank's four sets: Funk is groove 3, HipHop 12, Soul 9, Notebook 2. Each plays at 120 BPM with a new FM-1's settings, on the sounds as stored, so every kit is heard the same way.</li>
+            </ul>
+          </details>
+          <details class="roll" name="whatLib">
+            <summary>Which FM-1s take kits</summary>
+            <ul class="rows">
+              <li>Frank × FM-1 /*@release*/ takes the whole library, up to 16 kits.</li>
+              <li>M-VAVE's Open firmware holds one kit: the first on the list. <a href="Frank%20%C3%97%20FM-1.html">Frank × FM-1</a> installs the firmware that holds 16.</li>
+              <li>M-VAVE's stock firmware can't take kits from here.</li>
+              <li>Writing needs Chrome on a Mac or PC. On a phone or tablet, build and save here, then write from a computer.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+      <input type="file" id="pickBank" accept=".fm1s" multiple hidden>
+    </div>
+  </main>
+
+  <footer class="g foot">
+    <!-- VERSION, on samplefound.com's rule for its apps: it lives here, next to
+         the artist credit, and the minor ticks when ten or more commits that change behavior or
+         appearance have landed since the date below. Comment-only, doc-only and formatting commits
+         do not count.
+           v1.0 set 2026-10-25, with the firmware's 1.0 (GENERATE_RELEASE in app/screen.c)
+           count with: git log --oneline --since=2026-10-25 -- page/assemble.html page/assemble.js page/core.js page/library.js page/transfer.js page/sea5.js page/grooves.js -->
+    <div class="ver">
+      <p>KB × FM-1 page v1.0</p>
+      <p class="stamp">built /*@stamp*/</p>
+      <p>Created by <a href="https://www.instagram.com/wornpk/">Worn PK on Instagram</a></p>
+      <p>Art direction by Worn PK, drawn with Claude.</p>
+    </div>
+    <div class="cred">
+      <p><a href="https://www.instagram.com/smplfnd/">Sample Found on Instagram</a> &middot; <a href="mailto:hello@samplefound.com">hello@samplefound.com</a></p>
+      <p>Grooves measured from the <a href="https://magenta.tensorflow.org/datasets/groove">Groove MIDI Dataset</a> by Google LLC, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, and from a notebook of written drum patterns, reduced to statistics for each style.</p>
+      <p>Unofficial. Not affiliated with M-VAVE. All trademarks belong to their respective owners.</p>
+      <details class="roll legal">
+        <summary>Licenses and notices</summary>
+        <p>Sample Found's code on this page is GPL-3.0 with the FM1 SDK linking exception. It carries M-VAVE's workbench transfer code (GPL-3.0 with the FM1 SDK linking exception) and the SEA codec by Dani Biró (MIT). The preview grooves come from Frank's statistics, measured from the <a href="https://magenta.tensorflow.org/datasets/groove" target="_blank" rel="noopener noreferrer">Groove MIDI Dataset</a> (Google LLC, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>). Not affiliated with M-VAVE.</p>
+        /*@licenses*/
+      </details>
+    </div>
+  </footer>
+</div>
+
+<script>/*@include sdk/WebUpdate.js*/</script>
+<!-- Samples.js and I18n.js run their own page code whenever a document exists, and this page is not
+     theirs. Each runs here byte for byte inside a function whose `document` is undefined, so it stops
+     right after defining FM1Samples and FM1I18n, as it does under the Mac test. -->
+<script>(function (document) {
+/*@include sdk/Samples.js*/
+})();</script>
+<script>(function (document) {
+/*@include sdk/I18n.js*/
+})();</script>
+<script>/*@include page/sea5.js*/</script>
+<script>/*@include page/core.js*/</script>
+<script>/*@include page/library.js*/</script>
+<script>/*@include page/transfer.js*/</script>
+<script>/*@include page/grooves.js*/</script>
+<script>/*@include page/assemble.js*/</script>
+/*@look picker.html*/
+</body>
+</html>
