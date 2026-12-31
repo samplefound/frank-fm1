@@ -6,5 +6,6 @@
   "editor": "https://samplefound.com/apps/kb-fm1",
   "cheat": "https://samplefound.com/apps/frank-fm1#play",
   "image": "page/img/gen-screen.png",
-  "color": "#e39af8"
+  "color": "#e39af8",
+  "verify": "hub-b58a6de7"
 }
