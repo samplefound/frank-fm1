@@ -17,9 +17,8 @@
 #include <stddef.h>
 #include <string.h>
 /* The screen's colors, BG to EXTRA, in the set the install page chose (palettes.h; Worn PK, 2026-12-28).
- * The startup screens keep their own: Frank's icon's two plums, #2f1237 and #e39af8, on his. */
+ * The startup screens keep their own. */
 #include "palettes.h"
-enum { PLUM = 0x3087, COILS = 0xe4de };
 static const uint8_t drum_colors[GEN_DRUMS] = {KICK, SNARE, HATS, GHOSTS};
 /* Compose the final pixels before touching the LCD. Sixteen rows cost 7,680
  * bytes; unchanged bands and unchanged horizontal margins are not transferred.
@@ -177,7 +176,7 @@ static void kit_label(char out[16], unsigned k)
  * On GENERATE, ENV and LFO jump 10 grooves back and on, and ARP to a random one. SEL twice, on any screen,
  * starts Frank over.
  * PLAY starts at the 1 and stops, SEQ taps tempo, SAVE saves, white keys 1-8 play the kit's parts. */
-enum { GEN, KIT, FX, INTRO_TITLE, INTRO_DATASET, INTRO_CREDIT };    /* the intro's are pages only */
+enum { GEN, KIT, FX, INTRO_COVER, INTRO_DATASET, INTRO_CREDIT };    /* the intro's are pages only */
 enum { OCT_DOWN, OCT_UP, FX_KEY, SCL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC };
 #define BUTTON(b) (1U << (b))
 static const uint8_t white_keys[8] = {0, 2, 4, 6, 7, 9, 11, 12};
@@ -866,8 +865,9 @@ static void fx_text(unsigned row, char out[16])
 /* The release, on the line the betas' B1 to B6 held. 1.0 was the first public version, a builder's call
  * of 2026-10-25, open to review; 1.2 is 1.1 beta 5's punch-in effects as a release, Worn PK's name
  * for it (2026-11-01). 1.3 is 1.3 beta 5 as a release (Worn PK, 2026-11-02): every effect at 8 bits,
- * Delay on #2, and K3 and K4 on each. 1.4 adds SEL twice (Worn PK, 2026-12-30). */
-#define GENERATE_RELEASE "1.4"
+ * Delay on #2, and K3 and K4 on each. 1.4 adds SEL twice (Worn PK, 2026-12-30), and
+ * 1.5 the startup picture (Worn PK, 2026-12-31). */
+#define GENERATE_RELEASE "1.5"
 /* A beta's letters after the release, as "1.1B1" to "1.1B5" had them (a builder's call, 2026-10-27,
  * which Worn PK took); empty for a release. page/build.py reads GENERATE_RELEASE alone, which must
  * stay digits and dots. */
@@ -913,78 +913,15 @@ static void fx_page(void)
     }
 }
 /* ---- The intro (Worn PK, 2026-10-24) ----
- * An underscore cursor blinks, then types Frank in the lettering of his MPC plugin (title.h; Worn PK,
- * 2026-12-28: VT323 capitals until then).
- * The cursor returns to the start of the line, blinks, and pops into Frank's two coils and their
- * spark, all in his icon's two plums. Then the dataset's credit, Sample Found's screen (splash.h, the
- * same on every firmware), and GEN. It typed GENERATE beside four pads until the app took
- * the name Frank (2026-12-28), and three fewer letters bring each beat after them 330 ms earlier.
- * The numbers are its beats in ms from startup and its positions. */
-enum { INTRO_CURSOR = 400, INTRO_BLINK_OFF = 800, INTRO_BLINK_ON = 1100, INTRO_TYPE = 1300, INTRO_LETTER = 110,
-       INTRO_RETURN = 1850, INTRO_RETURN_OFF = 2150, INTRO_POP = 2350, INTRO_POP_FRAME = 40,
-       INTRO_DATASET_AT = 3570, INTRO_CREDIT_AT = 5570, INTRO_END = 7570,
-       TITLE_X = 107, TITLE_TOP = 106, CURSOR_W = 14, MARK_X = 80, MARK_Y = TITLE_TOP + 14,
+ * Frank's picture with his name in it, the one the Firmware Hub shows (cover.h; Worn PK, 2026-12-31: his
+ * name was typed beside his two coils until then). Then the dataset's credit, Sample Found's screen
+ * (splash.h, the same on every firmware), and GEN. The numbers are its beats in ms from startup and
+ * the credit's place. */
+enum { INTRO_DATASET_AT = 2000, INTRO_CREDIT_AT = 4000, INTRO_END = 6000,
        DATASET_X = 20, DATASET_Y = 42, DATASET_PITCH = 18 };
+#include "packed.h"
 #include "splash.h"
-#include "title.h"
-/* Frank's symbol, two coils with a spark between them, on whole pixels: the pop's 55% and 112%,
- * then its full 34 px. Each row is its pixels from the left, highest bit first, to whole bytes. */
-static const uint8_t mark_19[19 * 3] = {
-    0x00, 0x00, 0x00, 0x38, 0x43, 0x80, 0x78, 0xf3, 0xc0, 0x79, 0xe3, 0xc0, 0x39, 0x63, 0x80,
-    0x30, 0x41, 0x80, 0x7c, 0x07, 0xc0, 0x7c, 0x07, 0xc0, 0x30, 0x01, 0x80, 0x7c, 0x07, 0xc0,
-    0x78, 0x03, 0xc0, 0x78, 0x03, 0xc0, 0x7c, 0x07, 0xc0, 0x30, 0x01, 0x80, 0x7c, 0x07, 0xc0,
-    0x7c, 0x07, 0xc0, 0xfc, 0x07, 0xe0, 0xfe, 0x0f, 0xe0, 0x00, 0x00, 0x00};
-static const uint8_t mark_38[38 * 5] = {
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x01, 0x00, 0x0f, 0x80, 0x20, 0x07, 0xc0,
-    0x1f, 0xc0, 0x20, 0x8f, 0xe0, 0x3f, 0xe0, 0x63, 0x9f, 0xf0, 0x3f, 0xe0, 0xff, 0x1f, 0xf0,
-    0x3f, 0xe1, 0xfe, 0x1f, 0xf0, 0x1f, 0xc3, 0xfc, 0x0f, 0xe0, 0x1f, 0xc3, 0xdc, 0x0f, 0xe0,
-    0x0f, 0x06, 0x18, 0x03, 0xc0, 0x07, 0x00, 0x10, 0x03, 0x80, 0x07, 0x00, 0x00, 0x03, 0x80,
-    0x3f, 0xe0, 0x00, 0x1f, 0xf0, 0x7f, 0xf0, 0x00, 0x3f, 0xf8, 0x7f, 0xf0, 0x00, 0x3f, 0xf8,
-    0x1f, 0xc0, 0x00, 0x0f, 0xe0, 0x07, 0x00, 0x00, 0x03, 0x80, 0x0f, 0x80, 0x00, 0x07, 0xc0,
-    0x7f, 0xf0, 0x00, 0x3f, 0xf8, 0x7f, 0xf0, 0x00, 0x3f, 0xf8, 0x3f, 0xe0, 0x00, 0x1f, 0xf0,
-    0x07, 0x00, 0x00, 0x03, 0x80, 0x07, 0x00, 0x00, 0x03, 0x80, 0x3f, 0xe0, 0x00, 0x1f, 0xf0,
-    0x7f, 0xf0, 0x00, 0x3f, 0xf8, 0x7f, 0xf0, 0x00, 0x3f, 0xf8, 0x0f, 0x80, 0x00, 0x07, 0xc0,
-    0x07, 0x00, 0x00, 0x03, 0x80, 0x1f, 0xc0, 0x00, 0x0f, 0xe0, 0x7f, 0xf0, 0x00, 0x3f, 0xf8,
-    0x7f, 0xf0, 0x00, 0x3f, 0xf8, 0x3f, 0xe0, 0x00, 0x1f, 0xf0, 0x7f, 0xf0, 0x00, 0x3f, 0xf8,
-    0xff, 0xf8, 0x00, 0x7f, 0xfc, 0xff, 0xf8, 0x00, 0x7f, 0xfc, 0xff, 0xf8, 0x00, 0x7f, 0xfc,
-    0xff, 0xf0, 0x00, 0x3f, 0xf8, 0x00, 0x00, 0x00, 0x00, 0x00};
-static const uint8_t mark_34[34 * 5] = {
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x0e, 0x00, 0x00, 0x1c, 0x00, 0x1f, 0x80, 0x80, 0x7e, 0x00,
-    0x3f, 0x81, 0x86, 0x7f, 0x00, 0x3f, 0xc1, 0xbc, 0xff, 0x00, 0x3f, 0xc3, 0xf8, 0xff, 0x00,
-    0x3f, 0x87, 0xf0, 0x7f, 0x00, 0x1f, 0x8f, 0x70, 0x7e, 0x00, 0x0f, 0x1c, 0x60, 0x3c, 0x00,
-    0x0e, 0x00, 0x40, 0x1c, 0x00, 0x0e, 0x00, 0x00, 0x1c, 0x00, 0x7f, 0xc0, 0x00, 0xff, 0x80,
-    0x7f, 0xe0, 0x01, 0xff, 0x80, 0x3f, 0xc0, 0x00, 0xff, 0x00, 0x0e, 0x00, 0x00, 0x1c, 0x00,
-    0x0f, 0x00, 0x00, 0x3c, 0x00, 0x7f, 0xc0, 0x00, 0xff, 0x80, 0x7f, 0xc0, 0x00, 0xff, 0x80,
-    0x3f, 0xc0, 0x00, 0xff, 0x00, 0x0e, 0x00, 0x00, 0x1c, 0x00, 0x0f, 0x00, 0x00, 0x3c, 0x00,
-    0x7f, 0xc0, 0x00, 0xff, 0x80, 0x7f, 0xc0, 0x00, 0xff, 0x80, 0x3f, 0xc0, 0x00, 0xff, 0x00,
-    0x0e, 0x00, 0x00, 0x1c, 0x00, 0x1f, 0x80, 0x00, 0x7e, 0x00, 0x7f, 0xc0, 0x00, 0xff, 0x80,
-    0x7f, 0xc0, 0x00, 0xff, 0x80, 0x3f, 0x80, 0x00, 0x7f, 0x00, 0xff, 0xe0, 0x01, 0xff, 0xc0,
-    0xff, 0xf0, 0x03, 0xff, 0xc0, 0xff, 0xf0, 0x03, 0xff, 0xc0, 0xff, 0xe0, 0x01, 0xff, 0xc0,
-    0x00, 0x00, 0x00, 0x00, 0x00};
-static void mark(unsigned cx, unsigned cy, unsigned frame)
-{
-    static const uint8_t *const maps[3] = {mark_19, mark_38, mark_34};
-    static const uint8_t sizes[3] = {19, 38, 34};
-    unsigned size = sizes[frame], stride = (size + 7) / 8, x = cx - size / 2, y = cy - size / 2;
-    for (unsigned r = 0; r < size; ++r)
-        for (unsigned c = 0; c < size; ++c)
-            if (maps[frame][r * stride + c / 8] >> (7 - (c & 7U)) & 1U) paint_fill(x + c, y + r, 1, 1, COILS);
-}
-static void intro_title(uint32_t t)
-{
-    unsigned typed = t < INTRO_TYPE ? 0 : (t - INTRO_TYPE) / INTRO_LETTER + 1, cursor = 0, frame = 0;
-    if (typed > TITLE_LETTERS) typed = TITLE_LETTERS;
-    /* The cursor: 0 none, 1 to 5 where that letter goes, 9 returned to the start of the line. */
-    if (t >= INTRO_CURSOR && t < INTRO_TYPE) cursor = t < INTRO_BLINK_OFF || t >= INTRO_BLINK_ON;
-    else if (t >= INTRO_TYPE && typed < TITLE_LETTERS) cursor = typed + 1;
-    else if (t >= INTRO_RETURN && t < INTRO_RETURN_OFF) cursor = 9;
-    if (t >= INTRO_POP) frame = t < INTRO_POP + INTRO_POP_FRAME ? 1 : t < INTRO_POP + 2 * INTRO_POP_FRAME ? 2 : 3;
-    if (!element(SIG_INTRO, typed | cursor << 4 | frame << 8, 0, TITLE_TOP - 6, 240, 40)) return;
-    unsigned end = typed ? title_ends[typed - 1] : 0;
-    title_draw(TITLE_X, TITLE_TOP, end);
-    if (cursor) paint_fill(cursor == 9 ? MARK_X - CURSOR_W / 2 : TITLE_X + end + (typed ? 3 : 0), TITLE_TOP + TITLE_H - 4, CURSOR_W, 4, COILS);
-    if (frame) mark(MARK_X, MARK_Y, frame - 1);
-}
+#include "cover.h"
 /* The dataset's credit, which its CC BY 4.0 license asks for, in Frank's web footer's words and Sample
  * Found's colors. */
 static const char *const dataset_lines[] = {"GROOVES MEASURED", "FROM THE GROOVE MIDI", "DATASET BY GOOGLE",
@@ -997,13 +934,13 @@ static void intro_dataset(void)
 static void draw_page(void)
 {
     uint32_t t = frame_time - intro_at;
-    unsigned page = !intro ? screen : t < INTRO_DATASET_AT ? INTRO_TITLE : t < INTRO_CREDIT_AT ? INTRO_DATASET : INTRO_CREDIT;
+    unsigned page = !intro ? screen : t < INTRO_DATASET_AT ? INTRO_COVER : t < INTRO_CREDIT_AT ? INTRO_DATASET : INTRO_CREDIT;
     if (page != cache->shown_page) {
         cache->shown_page = page;
-        paint_fill(0, 0, 240, 240, page == INTRO_TITLE ? PLUM : page >= INTRO_DATASET ? SPLASH_GROUND : BG);
+        paint_fill(0, 0, 240, 240, page == INTRO_COVER ? COVER_GROUND : page >= INTRO_DATASET ? SPLASH_GROUND : BG);
         memset(cache->sig, 0xff, sizeof cache->sig);
     }
-    if (page == INTRO_TITLE) { intro_title(t); return; }
+    if (page == INTRO_COVER) { if (element(SIG_INTRO, 0, 0, 0, 240, 240)) packed_draw(0, 0, 240, 240, cover_bits, cover_colors); return; }
     if (page == INTRO_DATASET) { if (element(SIG_INTRO, 1, 0, 0, 240, 240)) intro_dataset(); return; }
     if (page == INTRO_CREDIT) { if (element(SIG_INTRO, 2, 0, 0, 240, 240)) splash(); return; }
     header();

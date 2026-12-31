@@ -8,7 +8,7 @@ summary: Drum machine firmware with 100 grooves, 20 other takes for each drum, f
 description: |
   It replaces the FM-1's firmware, so the stock sequencer, synths and arpeggiator are gone while it is on. The install page can put stock V15 back.
 
-  The first install erases every project and sample on a stock FM-1, and nothing can back them up first. It uses M-VAVE's force flash, which can stop an FM-1 from starting and need a recovery tool. The page doesn't install over stock V16. Frank has run on two FM-1s with the earlier flash chip, and 1.4 on one of them. The newer ones, with the 0xB36014 chip, haven't been tried.
+  The first install erases every project and sample on a stock FM-1, and nothing can back them up first. It uses M-VAVE's force flash, which can stop an FM-1 from starting and need a recovery tool. The page doesn't install over stock V16. Frank has run on two FM-1s with the earlier flash chip, and 1.5 on one of them. The newer ones, with the 0xB36014 chip, haven't been tried.
 
   Not affiliated with M-VAVE.
 authors:
@@ -21,6 +21,7 @@ hosts:
   - device: m-vave-fm-1
     tested:
       - { version: "1.4", result: works, on: hardware }
+      - { version: "1.5", result: works, on: hardware }
 features: [sequencer, generative, sample-playback, reverb, delay, midi, usb-midi, ble-midi, midi-clock, usb-audio, usb-device]
 tags: [drums, drum-machine]
 install:

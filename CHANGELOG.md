@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5
+
+- Frank starts on a picture of himself in place of his typed name. The startup screens now take 6 seconds, down from 7.6, and any button, key or knob other than the master volume still skips them.
+
 ## 1.4
 
 - SEL twice, on any screen, starts Frank over: a random groove, with the takes, densities, mutes, Feel, Timing and punch-in settings cleared. Your kits, the reverb and delay, and the tempo stay. Nothing is saved until you press SAVE.

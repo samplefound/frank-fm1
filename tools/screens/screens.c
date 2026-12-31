@@ -31,7 +31,7 @@ unsigned groove_screen_web_fit(const char **last, unsigned i);
 enum { OCT_DOWN, OCT_UP, FX, SEL, EDIT = 6, GLO = 7, HOME = 8, SAVE = 9, ENV = 4, LFO = 5, ARP = 10, PLAY = 12 };
 enum { SELECT, ALGORITHM, K1, K2, K3, K4, PRESETS };
 enum { INK = 0xf79f, BG = 0x0842, ROW = 0x3148, RECORD_B = GROOVE_LIBRARY_OFFSET + 4096,
-       KICK = 0xfbed, SNARE = 0x957f, HATS = 0xa70d, GHOSTS = 0xe4de, PLUM = 0x3087, COILS = 0xe4de,
+       KICK = 0xfbed, SNARE = 0x957f, HATS = 0xa70d, GHOSTS = 0xe4de,
        SF_GROUND = 0x3185, SF_PAPER = 0xef7c, SF_PAD = 0xfc36, SF_QUIET = 0xb5d6, SF_HAIR = 0x632c };
 static const char *folder;
 static int failures;
@@ -209,7 +209,7 @@ static unsigned ink(unsigned x0, unsigned y0, unsigned x1, unsigned y1)
     unsigned n = 0;
     for (unsigned y = y0; y < y1; ++y)
         for (unsigned x = x0; x < x1; ++x) n += p[y * 240 + x] != BG && p[y * 240 + x] != ROW &&
-                                                 p[y * 240 + x] != PLUM && p[y * 240 + x] != SF_GROUND;
+                                                 p[y * 240 + x] != SF_GROUND;
     return n;
 }
 /* Whether the whole screen holds nothing but these colors, and how many pixels one of them has. */
@@ -355,6 +355,10 @@ uint32_t fm1_millis(void);
 static uint32_t intro_start;
 static void intro_until(unsigned t) { while (fm1_millis() - intro_start < t) sim_render(); }
 static void intro_boot(void) { sim_boot(2); groove_screen_web_fine(1); intro_start = 0; }
+/* The startup picture against the one Worn PK approved (tools/splash/cover.png, 2026-12-31): the CRC-32 of
+ * its 57,600 pixels in the screen's RGB565, taken from the PNG itself and not from cover.h. A new picture
+ * needs a new number. */
+static int wrong_cover(void) { return groove_crc32(~0U, sim_pixels(), 240 * 240 * 2) != ~0x2881df05U; }
 static unsigned pixel(unsigned x, unsigned y) { return sim_pixels()[y * 240 + x]; }
 /* The GEN tab's chip, lit on GENERATE's page and on no other. */
 static unsigned gen_tab_shown(void) { return pixel(131, 3) == INK; }
@@ -1657,47 +1661,31 @@ int main(int argc, char **argv)
     printf("     (%u of %u random states stale)\n", stale_states, compared);
     check(!stale_states && compared > 100, "600 random steps: no state left stale pixels");
 
-    /* ---- The intro: its beats, from the mockup "FM-1 Intro Screen", and what ends it. Every
+    /* ---- The intro: its beats, and what ends it. Every
      * other boot here skips it, as the browser simulator does unless asked (bit 1). ---- */
     printf("-- intro\n");
     intro_boot();
-    intro_until(600);
-    check(ink(0, 100, 240, 140) == 14 * 4 && ink(107, 130, 121, 134) == 14 * 4 && !gen_tab_shown(),
-          "intro 0.6 s: the underscore alone, where the F will go");
-    intro_until(950);
-    check(!ink(0, 100, 240, 140), "intro 0.95 s: the cursor blinks off");
-    intro_until(1650);
-    shot("intro_typing");   /* 60 ms on, inside the fourth letter's 110 */
-    check(ink(107, 106, 159, 134) > 4 * 60 && ink(162, 106, 240, 134) == 14 * 4 && ink(162, 130, 176, 134) == 14 * 4,
-          "intro 1.71 s: Fran typed, the cursor on the next cell");
-    intro_until(1820);
-    check(ink(160, 106, 176, 134) > 60 && !ink(0, 100, 107, 140) && !ink(176, 100, 240, 140), "intro 1.82 s: Frank typed, no cursor");
-    intro_until(1950);
-    check(ink(73, 130, 87, 134) == 14 * 4 && !ink(0, 100, 73, 140), "intro 1.95 s: the cursor back at the start of the line");
-    intro_until(2750);
-    shot("intro_mark");
-    /* Both coils stand on 12 px feet on the name's baseline, with ground between them, and the spark
-     * hangs between their tops. */
-    check(ink(63, 133, 75, 134) == 12 && ink(75, 118, 85, 136) == 0 && ink(85, 133, 97, 134) == 12 &&
-          pixel(63, 133) == COILS && pixel(79, 107) == COILS && ink(75, 104, 85, 113) > 12 &&
-          !ink(0, 95, 63, 140) && !ink(97, 95, 107, 140), "intro 2.8 s: Frank's two coils and their spark, clear of the name");
-    check(only_colors((const uint16_t[]){PLUM, 0x6a0e, 0xa376, COILS}, 4) && pixels_of(COILS) > 1000, "the title is in Frank's two plums alone");
-    intro_until(4170);
+    intro_until(300);
+    shot("intro_cover");
+    check(!gen_tab_shown() && !wrong_cover(), "intro 0.3 s: Frank's picture, every pixel as approved");
+    intro_until(1900);
+    check(!wrong_cover(), "intro 1.9 s: the picture still");
+    intro_until(2200);
     shot("intro_dataset");
-    check(!gen_tab_shown() && ink(0, 0, 240, 240) > 1000 && !ink(0, 0, 240, 40), "intro 4.2 s: the dataset's credit");
+    check(!gen_tab_shown() && ink(0, 0, 240, 240) > 1000 && !ink(0, 0, 240, 40), "intro 2.2 s: the dataset's credit");
     check(only_colors((const uint16_t[]){SF_GROUND, 0x6b8c, 0xad54, SF_PAPER}, 4) && !ink(0, 0, 20, 240) && !ink(220, 0, 240, 240),
           "the dataset's credit is in the site's colors, inside its margins");
-    intro_until(6170);
+    intro_until(4200);
     shot("intro_credit");
     check(only_colors((const uint16_t[]){SF_GROUND, 0x736d, 0xad75, SF_PAPER, SF_PAD, SF_QUIET, SF_HAIR,
                                          0x6b8c, 0xad54, 0x5aea, 0x8450}, 11),
-          "intro 6.2 s: the Sample Found screen is in the site's colors alone");
+          "intro 4.2 s: the Sample Found screen is in the site's colors alone");
     check(pixels_of(SF_PAD) == 32 * 32 - 4 * 10 && pixel(24, 80) == SF_PAPER && pixel(48, 60) == SF_PAPER &&
           pixel(70, 80) == SF_PAPER, "the mark's three bars and its whole pad are up");
-    intro_until(7520);
-    check(!gen_tab_shown(), "intro 7.5 s: still the credit");
-    intro_until(7670);
-    check(gen_tab_shown(), "intro 7.7 s: GENERATE");
+    intro_until(5900);
+    check(!gen_tab_shown(), "intro 5.9 s: still the credit");
+    intro_until(6100);
+    check(gen_tab_shown(), "intro 6.1 s: GENERATE");
     intro_boot();
     intro_until(1000);
     press(PLAY);
@@ -1742,7 +1730,7 @@ int main(int argc, char **argv)
     intro_until(300);
     sim_control(3, 0, 600);
     intro_until(650);
-    check(!gen_tab_shown() && ink(107, 130, 121, 134) == 14 * 4, "the master knob leaves the intro running");
+    check(!gen_tab_shown() && !wrong_cover(), "the master knob leaves the intro running");
     sim_control(3, 0, 1023);
     kit_library(demo_bank);
 
