@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://schema.ifw-wg.org/info/v1.json
+schema: https://schema.ifw-wg.org/info/v1.json
+id: ent_4J50TF06V34WJAZHDRN40ES5VG
+name: KB × FM-1
+kind: tool
+tool_role: [librarian, converter]
+runtime: [browser]
+summary: Browser kit builder that turns WAV files into eight-part drum kits and writes up to 16 of them over USB to an FM-1 running Frank.
+description: |
+  The kits fill the eight parts Frank plays. Sounds can be trimmed, reversed, moved and heard with a groove before anything is written. A library holds up to 16 kits and about 19.5 seconds of sound in all. M-VAVE's FM1 Open firmware takes only the first kit, and the stock firmware takes none.
+
+  Writing replaces every kit on the FM-1, so back them up on the page first. Writing needs Chrome on a Mac or PC. It has been tested on one FM-1, and not on the newer ones with the 0xB36014 flash chip.
+
+  Not affiliated with M-VAVE.
+authors:
+  - name: Sample Found
+    url: https://github.com/samplefound
+license: GPL-3.0-only
+license_notes: Has M-VAVE's added permission to link the FM1 SDK, and carries M-VAVE's transfer code and the SEA codec by Dani Biró (MIT). The groove statistics are adapted from Google's Groove MIDI Dataset (CC BY 4.0). The Sample Found name and marks are not covered.
+source_status: open
+works_with:
+  - device: m-vave-fm-1
+features: [web-midi, sample-transfer, backup]
+tags: [drums, kit-builder, samples]
+media:
+  - type: image
+    file: listing.png
+    alt: KB, a drum machine in sunglasses, rides a surfboard up a wave made from the bars of a sound file.
+homepage: https://samplefound.com/apps/kb-fm1
+links:
+  manual: https://samplefound.com/kb#fm-1
+  issues: https://github.com/samplefound/frank-fm1/issues
+releases:
+  - version: "1.0"
+    date: "2026-12-30"
+x-altstrument:
+  schema: https://altstrument.org/schema/x-altstrument/v1.json
+  maturity: stable
+  slug: kb-fm1

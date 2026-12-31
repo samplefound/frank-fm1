@@ -1,4 +1,4 @@
-# Frank for the FM-1
+# Frank × FM-1
 
 A drummer built from parts. Frank is firmware that turns the M-VAVE FM-1 into a drum machine: 100 grooves, a different take for each drum, your own kits on the pads, and fourteen punch-in effects on the keys the grooves leave free. His hits also go out as MIDI notes over USB and Bluetooth. Release 1.4.
 

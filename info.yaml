@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://schema.ifw-wg.org/info/v1.json
+schema: https://schema.ifw-wg.org/info/v1.json
+id: ent_T427VKC4NZM0HS6BH8MPSTWFWW
+name: Frank × FM-1
+kind: firmware
+firmware_type: full-replacement
+summary: Drum machine firmware with 100 grooves, 20 other takes for each drum, fourteen punch-in effects and up to 16 kits of your own samples. The hits also go out as MIDI notes over USB and Bluetooth.
+description: |
+  It replaces the FM-1's firmware, so the stock sequencer, synths and arpeggiator are gone while it is on. The install page can put stock V15 back.
+
+  The first install erases every project and sample on a stock FM-1, and nothing can back them up first. It uses M-VAVE's force flash, which can stop an FM-1 from starting and need a recovery tool. The page doesn't install over stock V16. Frank has run on two FM-1s with the earlier flash chip, and 1.4 on one of them. The newer ones, with the 0xB36014 chip, haven't been tried.
+
+  Not affiliated with M-VAVE.
+authors:
+  - name: Sample Found
+    url: https://github.com/samplefound
+license: GPL-3.0-only
+license_notes: Has M-VAVE's added permission to link the FM1 SDK, whose engine library is closed source and only for the FM-1. The groove statistics are adapted from Google's Groove MIDI Dataset (CC BY 4.0). The Sample Found name and marks are not covered.
+source_status: open
+hosts:
+  - device: m-vave-fm-1
+    tested:
+      - { version: "1.4", result: works, on: hardware }
+features: [sequencer, generative, sample-playback, reverb, delay, midi, usb-midi, ble-midi, midi-clock, usb-audio, usb-device]
+tags: [drums, drum-machine]
+install:
+  mechanism: [web-installer]
+  writes: [app-region, user-data]
+artifacts:
+  - name: Install page
+    method: installer
+    url: https://samplefound.com/apps/frank-fm1
+media:
+  - type: image
+    file: listing.png
+    alt: Frank, a robot with a television for a head, a green top hat and one orange boot, holds a hammer and a ghost on a string between two electric coils.
+homepage: https://samplefound.com/apps/frank-fm1
+links:
+  manual: https://samplefound.com/frank#fm-1
+  issues: https://github.com/samplefound/frank-fm1/issues
+release_tags: "v*"
+x-altstrument:
+  schema: https://altstrument.org/schema/x-altstrument/v1.json
+  maturity: stable
+  slug: frank
