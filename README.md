@@ -1,6 +1,6 @@
 # Frank for the FM-1
 
-A drummer built from parts. Frank is firmware that turns the M-VAVE FM-1 into a drum machine: 100 grooves, a different take for each drum, your own kits on the pads, and fourteen punch-in effects on the keys the grooves leave free. His hits also go out as MIDI notes over USB and Bluetooth. Release 1.3.
+A drummer built from parts. Frank is firmware that turns the M-VAVE FM-1 into a drum machine: 100 grooves, a different take for each drum, your own kits on the pads, and fourteen punch-in effects on the keys the grooves leave free. His hits also go out as MIDI notes over USB and Bluetooth. Release 1.4.
 
 This is unofficial firmware, not affiliated with M-VAVE.
 
@@ -21,6 +21,10 @@ Step 3 also picks the screen's colors: Green, Neon, Phosphor or Candy. To change
 **Newer FM-1s haven't been tried.** Many sold from autumn 2026, with the M-VAVE logo on the front, have another memory chip (0xB36014, where earlier ones have 0x856014). Frank has run on two FM-1s, both with the earlier chip.
 
 **Nor has M-VAVE's newer stock firmware, V16,** from October 2026. Frank installs over V15, and the page installs nothing over V16. Going from V16 to V15 hasn't been tried here, and presets, sounds or fonts can come out garbled. The page can't put V16 back.
+
+**Updating from 1.3** is the same step 3. Your kits, projects and saved settings stay.
+
+**To start Frank over,** press SEL twice, quickly. You get a random groove, with the takes, densities, mutes, Feel, Timing and punch-in settings cleared. Your kits, the reverb and delay, and the tempo stay, and nothing is saved until you press SAVE.
 
 Kits are built from your own WAVs with KB, at https://samplefound.com/apps/kb-fm1. Without a kit, Frank plays the FM-1's 808.
 

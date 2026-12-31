@@ -19,7 +19,7 @@ enum { SEQ = 11 };
 
 /* ---- every hand below also notes what it did ---- */
 static const char *const button_name[16] = {[OCT_DOWN] = "octm", [OCT_UP] = "octp", [FX] = "fx", [ENV] = "env", [LFO] = "lfo", [EDIT] = "edit",
-                                            [GLO] = "glo", [HOME] = "home", [SAVE] = "save", [ARP] = "arp", [SEQ] = "seq", [PLAY] = "play"};
+                                            [SEL] = "sel", [GLO] = "glo", [HOME] = "home", [SAVE] = "save", [ARP] = "arp", [SEQ] = "seq", [PLAY] = "play"};
 static const char *const encoder_name[7] = {[SELECT] = "select", [ALGORITHM] = "algorithm", [K1] = "k1", [K2] = "k2", [K3] = "k3", [K4] = "k4", [PRESETS] = "presets"};
 static const char *const key_name[27] = {"kick", "mkick", "ghkick", "msnare", "snare", "mhats", "ghsnare", "clhat", "mghosts", "ophat", "hold", "pdhat", "extra",
                                          "fx2", "fx3", "fx4", "fx5", "fx6", "fx7", "fx8", "fx9", "fx10", "fx11", "fx12", "fx13", "fx14", "fx15"};
@@ -37,6 +37,7 @@ static void did_press(unsigned b) { press(b); note(button_name[b], "press"); }
 static void did_key(unsigned k) { key(k); note(key_name[k], "press"); }
 static void did_turn(unsigned e, int n) { turn(e, n); note(encoder_name[e], n > 0 ? "turn" : "left"); }
 static void did_twice(void) { glo_twice(); note("glo", "twice"); }
+static void sel_twice(void) { wait_ms(600); press(SEL); press(SEL); wait_ms(100); note("sel", "twice"); }
 static void did_shot(const char *name) { shot(name); if (moves) fprintf(moves, "%s %s\n", name, last_move); }
 #define press did_press
 #define key did_key
@@ -229,6 +230,11 @@ int main(int argc, char **argv)
     hold(16, 1); turn(K3, 1); wait_ms(60); shot("gen-spin"); hold(16, 0); rest();
     press(FX); rest(); shot("fx-wet");
     glo_twice(); shot("fx-wet-reset");
+    rest();
+    press(HOME); rest();
+    int was = gen_play.value[GEN_PLAY_GROOVE];
+    sel_twice(); snap("gen-over");
+    check(gen_play.value[GEN_PLAY_GROOVE] != was && !gen_play.value[GEN_PLAY_FEEL] && !gen_play.value[GEN_PLAY_TAKE], "SEL twice: another groove, from the start");
     fclose(moves);
     printf("%s\n", failures ? "FAILED" : "all drawn");
     return failures != 0;

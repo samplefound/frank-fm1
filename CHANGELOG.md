@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4
+
+- SEL twice, on any screen, starts Frank over: a random groove, with the takes, densities, mutes, Feel, Timing and punch-in settings cleared. Your kits, the reverb and delay, and the tempo stay. Nothing is saved until you press SAVE.
+- Frank has an identity number of his own, `FM-1_8372650`. Up to 1.3 he answered with the same one as M-VAVE's Open V14. Updating works as before.
+
 ## 1.3
 
 The first public release.

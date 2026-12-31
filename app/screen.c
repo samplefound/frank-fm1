@@ -174,7 +174,8 @@ static void kit_label(char out[16], unsigned k)
 }
 
 /* The three screens and their keys (beta 3): HOME opens GENERATE, EDIT opens KIT, FX opens FX.
- * On GENERATE, ENV and LFO jump 10 grooves back and on, and ARP to a random one.
+ * On GENERATE, ENV and LFO jump 10 grooves back and on, and ARP to a random one. SEL twice, on any screen,
+ * starts Frank over.
  * PLAY starts at the 1 and stops, SEQ taps tempo, SAVE saves, white keys 1-8 play the kit's parts. */
 enum { GEN, KIT, FX, INTRO_TITLE, INTRO_DATASET, INTRO_CREDIT };    /* the intro's are pages only */
 enum { OCT_DOWN, OCT_UP, FX_KEY, SCL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC };
@@ -210,14 +211,15 @@ static const char *const fx_knobs[4] = {"REV", "DLY", "FDBK", "RETURN"};
 enum { N_SAVING, N_SAVED, N_OVERLOAD, N_MIDI_FULL, N_MIDI_OUT_FULL, N_CPU_GUARD, N_TAP_EXTERNAL,
        N_TAP_APPLIED, N_TAP_AGAIN, N_CLOCK_BPM, N_SAMPLE_SPACE, N_MEMORY, N_INVALID, N_FLASH_BUSY,
        N_FLASH_NOT_READY, N_FLASH_ERROR, N_EMPTY_SLOT, N_RESET_ARMED, N_RESET_KIT, N_RESET_808,
-       N_RESET_UNDONE, N_PITCH_KIT, N_RESET_WET, NOTICES };
+       N_RESET_UNDONE, N_PITCH_KIT, N_RESET_WET, N_OVER_ARMED, N_OVER, NOTICES };
 static const char *const notices[NOTICES] = {
     "SAVING", "SAVED", "AUDIO OVERLOAD", "MIDI FULL: NOTES RESET", "MIDI OUT FULL: RESET",
     "VOICES ADAPTED FOR CPU", "TAP: EXT MIDI CLOCK", "TAP TEMPO APPLIED", "TAP AGAIN",
     "MIDI CLOCK SETS BPM", "REDUCE SAMPLE BANK", "NOT ENOUGH MEMORY", "INVALID PROJECT",
     "FLASH BUSY - RETRY", "FLASH NOT READY", "FLASH ERROR - RETRY", "EMPTY SLOT",
     "GLO AGAIN TO RESET", "KIT RESET: GLO X2 UNDO", "808 RESET: GLO X2 UNDO", "RESET UNDONE",
-    "PITCH KEYS NEED A KIT", "FX RESET: GLO X2 UNDO"};
+    "PITCH KEYS NEED A KIT", "FX RESET: GLO X2 UNDO",
+    "SEL AGAIN: START OVER", "NEW START: NOT SAVED"};
 
 static unsigned screen, gen_bank, kit_bank, kit_part, row_808, booted, sound_pending, intro, quiet;
 static uint32_t intro_at, quiet_at;
@@ -251,8 +253,8 @@ static struct {
     uint8_t tone[RESET_PARTS][GROOVE_TONE_PARAMS], sends[GEN_KIT_TRACKS][2], volume[GEN_KIT_TRACKS],
         pan[GEN_KIT_TRACKS], sound, ready;
 } kept;
-static uint32_t glo_at;
-static unsigned glo_armed;
+static uint32_t twice_at;
+static uint8_t twice_armed;             /* the button whose first of two presses is in, as its bit: GLO or SEL */
 enum { K3_KNOB = 4 };           /* c->encoders' K3; K4 follows it */
 static uint32_t knob_rest_at[2];        /* K3's and K4's last detents, while each is turning for an effect */
 static unsigned knob_turning[2];
@@ -864,8 +866,8 @@ static void fx_text(unsigned row, char out[16])
 /* The release, on the line the betas' B1 to B6 held. 1.0 was the first public version, a builder's call
  * of 2026-10-25, open to review; 1.2 is 1.1 beta 5's punch-in effects as a release, Worn PK's name
  * for it (2026-11-01). 1.3 is 1.3 beta 5 as a release (Worn PK, 2026-11-02): every effect at 8 bits,
- * Delay on #2, and K3 and K4 on each. */
-#define GENERATE_RELEASE "1.3"
+ * Delay on #2, and K3 and K4 on each. 1.4 adds SEL twice (Worn PK, 2026-12-30). */
+#define GENERATE_RELEASE "1.4"
 /* A beta's letters after the release, as "1.1B1" to "1.1B5" had them (a builder's call, 2026-10-27,
  * which Worn PK took); empty for a release. page/build.py reads GENERATE_RELEASE alone, which must
  * stay digits and dots. */
@@ -1177,15 +1179,34 @@ int groove_screen_palette(int set)
     }
     return palette;
 }
-/* GLO twice within half a second: the first press arms it and says so, and the second answers 1. */
-static unsigned glo_twice(uint32_t pressed, uint32_t now)
+/* GLO or SEL twice within half a second: the first press arms it and says so, and the second answers 1. */
+static __attribute__((noinline)) unsigned twice(unsigned button, unsigned armed, uint32_t pressed, uint32_t now)
 {
-    if (!(pressed & BUTTON(GLO))) return 0;
-    if (glo_armed && now - glo_at < RESET_WINDOW_MS) { glo_armed = 0; return 1; }
-    glo_armed = 1;
-    glo_at = now;
-    set_notice(notices[N_RESET_ARMED], now, RESET_WINDOW_MS);
+    if (!(pressed & button)) return 0;
+    if (twice_armed == button && now - twice_at < RESET_WINDOW_MS) { twice_armed = 0; return 1; }
+    twice_armed = (uint8_t)button;
+    twice_at = now;
+    set_notice(notices[armed], now, RESET_WINDOW_MS);
     return 0;
+}
+static unsigned glo_twice(uint32_t pressed, uint32_t now) { return twice(BUTTON(GLO), N_RESET_ARMED, pressed, now); }
+/* A groove drawn at random, any but this one. */
+static __attribute__((noinline)) unsigned another_groove(uint32_t now)
+{
+    static uint32_t dice;
+    dice = (dice + now) * 1664525U + 1013904223U;
+    return ((unsigned)gen_play.value[GEN_PLAY_GROOVE] + 1U + (dice >> 8) % (GEN_GROOVES - 1U)) % GEN_GROOVES;
+}
+/* SEL twice, on any screen, starts Frank over (Worn PK, 2026-12-30): another groove, with every take,
+ * density, mute, Feel, Timing and punch-in K3 and K4 as on a new FM-1. The kits and their values, the
+ * tempo, the shared effects, the clock and the colors stay. Nothing is written until SAVE, so there is no
+ * undo, and GLO's undo of the effects goes, since it would bring back what this cleared. */
+static __attribute__((cold, noinline)) void start_over(uint32_t now)
+{
+    gen_play_begin(NULL, another_groove(now));
+    punch_knobs_put(&PUNCH_KNOBS_DEFAULT);
+    knobs_kept_ready = 0;
+    set_notice(notices[N_OVER], now, 2500U);
 }
 /* GLO twice on GENERATE or FX puts every punch-in effect's K3 and K4 back to its default (Worn PK,
  * 2026-11-01, of the wet amounts: "keep it the same as resetting the Reverb and Delay", which GLO
@@ -1214,12 +1235,7 @@ static void gen_controls(const struct fm1_controls *c, uint32_t pressed, uint32_
     /* ENV and LFO, side by side, jump 10 grooves back and on (a builder's call). */
     gen_play_edit(GEN_PLAY_GROOVE, c->encoders[6] + 10 * (!!(pressed & BUTTON(LFO)) - !!(pressed & BUTTON(ENV))));
     /* ARP jolts to another groove, any but this one, as Jolt does on the OP-1 Field (a builder's call). */
-    if (pressed & BUTTON(ARP)) {
-        static uint32_t dice;
-        dice = (dice + now) * 1664525U + 1013904223U;
-        int to = gen_play.value[GEN_PLAY_GROOVE] + 1 + (int)((dice >> 8) % (GEN_GROOVES - 1U));
-        gen_play_edit(GEN_PLAY_GROOVE, to % GEN_GROOVES - gen_play.value[GEN_PLAY_GROOVE]);
-    }
+    if (pressed & BUTTON(ARP)) gen_play_edit(GEN_PLAY_GROOVE, (int)another_groove(now) - gen_play.value[GEN_PLAY_GROOVE]);
     gen_play_edit(GEN_PLAY_FEEL, c->encoders[1]);
     if (c->encoders[0]) {
         groove_tempo_edit(fm_encoder_delta(0, c->encoders[0]));
@@ -1487,8 +1503,8 @@ static void apply_controls(struct fm1_controls *c, uint32_t now)
     previous_keys = c->keys;
     blocked_keys &= c->keys;
     if (pressed || encoder_active(c->encoders)) notice = NULL;
-    /* GLO twice means two presses in a row: anything between them disarms the first. */
-    if ((pressed & ~BUTTON(GLO)) || key_down || encoder_active(c->encoders)) glo_armed = 0;
+    /* GLO or SEL twice means two presses in a row: anything between them disarms the first. */
+    if ((pressed & ~twice_armed) || key_down || encoder_active(c->encoders)) twice_armed = 0;
     /* While an effect's key is down, K4 sets how much of it plays and K3 its option, and neither does
      * anything else; the other knobs keep their jobs (Worn PK, 2026-11-01: "assign a knob to dial in
      * Wet signal", then "let's just stick with KNOB4", then "make K4 the wet and K3 options for all
@@ -1532,6 +1548,7 @@ static void apply_controls(struct fm1_controls *c, uint32_t now)
          * position 0 too. */
         if (!post(view.playing ? 0xfc : 0xfa, 0, 0, 1)) return;
     }
+    if (twice(BUTTON(SCL), N_OVER_ARMED, pressed, now)) start_over(now);
     if (screen == GEN) gen_controls(c, pressed, key_down, now);
     else if (screen == KIT) kit_controls(c, pressed, now);
     else fx_controls(c, pressed, now);
@@ -1579,7 +1596,7 @@ void groove_screen_init(void)
     applied = 0;
     bank_seen = kits_settled = 0;
     kept.ready = 0;
-    glo_armed = knob_turning[0] = knob_turning[1] = knobs_kept_ready = 0;
+    twice_armed = knob_turning[0] = knob_turning[1] = knobs_kept_ready = 0;
     tones_loaded[0] = tones_loaded[1] = tones_fresh[0] = tones_fresh[1] = 0;
     cache->shown_page = ~0U;
     led_cache = 0;

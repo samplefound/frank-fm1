@@ -1301,7 +1301,7 @@ function renderDevice() {
     if (unit.state !== 2) u.innerHTML = '<p>' + esc(['The FM-1 has no kit yet.', 'The FM-1 is checking its kits.', '', 'The FM-1 is writing its kits.', 'The FM-1\'s bank failed its check. Write the library to fix it.'][unit.state] || 'The FM-1\'s bank is in an unknown state.') + '</p>';
     else {
       /* What the box holds is the kits; the firmware is named in the header, in words (the raw identity,
-         FM-1_8000014, said nothing to a person: the commissioning critic, 2026-11-09). */
+         FM-1_8000014 then, said nothing to a person: the commissioning critic, 2026-11-09). */
       const n = unit.kits.length;
       u.innerHTML = '<p>' + (unitMatches() ? (several ? 'Same kits as the list here' : 'Same kit as kit 1 here') : plural(n, 'kit')) + '</p>' +
         '<ol class="ul">' + unit.kits.map((k, i) => '<li class="u" title="' + unitSec(k).toFixed(2) + ' s"><b>' + (i + 1) + '</b>' + esc(unitName(k, i, n)) +

@@ -1,0 +1,10 @@
+{
+  "what": "A drummer built from parts. Frank turns the FM-1 into a drum machine: 100 grooves, 20 other takes for each drum, fourteen punch-in effects and up to 16 of your own kits. His hits also go out as MIDI notes over USB and Bluetooth.",
+  "displayname": "Frank × FM-1",
+  "author": "Sample Found",
+  "kinds": ["drums", "groove"],
+  "editor": "https://samplefound.com/apps/kb-fm1",
+  "cheat": "https://samplefound.com/apps/frank-fm1#play",
+  "image": "page/img/gen-screen.png",
+  "color": "#e39af8"
+}

@@ -28,7 +28,7 @@ int groove_screen_web_notice(unsigned i);
 const char *groove_screen_web_notice_text(void);
 unsigned groove_screen_web_fit(const char **last, unsigned i);
 
-enum { OCT_DOWN, OCT_UP, FX, EDIT = 6, GLO = 7, HOME = 8, SAVE = 9, ENV = 4, LFO = 5, ARP = 10, PLAY = 12 };
+enum { OCT_DOWN, OCT_UP, FX, SEL, EDIT = 6, GLO = 7, HOME = 8, SAVE = 9, ENV = 4, LFO = 5, ARP = 10, PLAY = 12 };
 enum { SELECT, ALGORITHM, K1, K2, K3, K4, PRESETS };
 enum { INK = 0xf79f, BG = 0x0842, ROW = 0x3148, RECORD_B = GROOVE_LIBRARY_OFFSET + 4096,
        KICK = 0xfbed, SNARE = 0x957f, HATS = 0xa70d, GHOSTS = 0xe4de, PLUM = 0x3087, COILS = 0xe4de,
@@ -48,7 +48,7 @@ int sim_real_source_set(unsigned t, unsigned type);
 int sim_real_midi_local(const uint8_t *m, size_t n);
 static unsigned long gate_takes, cc10_posts, cc10_local, role_sets, normal_off_tracks, source_sets;
 static uint8_t cc10_value[16];      /* the last pan posted on each channel */
-static unsigned ble_linked, flash_fails;
+static unsigned ble_linked, flash_fails, flash_writes;
 static uint32_t read_fails_at = ~0U, read_busy_at = ~0U;     /* busy once, then reads */
 static uint32_t erase_busy_at = ~0U;                         /* busy once, then erases */
 static unsigned erase_counting, erases, erases_outside;      /* erases while counting, and those past the bank */
@@ -74,6 +74,7 @@ void fm1_ble_get_status(struct fm1_ble_status *value)
 }
 int fm1_flash_write(uint32_t at, const void *data, size_t bytes)
 {
+    ++flash_writes;
     if (flash_fails && at >= GROOVE_LIBRARY_OFFSET && at < GROOVE_TUNING_OFFSET) return FM1_FLASH_IO;
     if (kits_write_fails && at >= GROOVE_LIBRARY_OFFSET + 2 * 4096 && at < GROOVE_TUNING_OFFSET) return FM1_FLASH_IO;
     return sim_real_flash_write(at, data, bytes);
@@ -1267,6 +1268,71 @@ int main(int argc, char **argv)
             press(EDIT); press(ARP); press(FX); press(ARP); wait_ms(200);
             ok &= gen_play.value[GEN_PLAY_GROOVE] == was; press(HOME); wait_ms(200);
             check(ok && seen > 9, "ARP on GENERATE jumps to another groove each press, its takes its own; on KIT and FX it does nothing");
+            /* SEL twice on any screen starts Frank over: another groove, everything of Frank's at its start,
+             * the kit's values, tempo and shared effects untouched, nothing written until SAVE */
+            struct punch_knobs knobs_were; punch_knobs_get(&knobs_were);     /* put back after, for the checks below */
+            uint8_t effects_were[8] = {0}, effects_now[8] = {0}; groove_effects_get(effects_were);
+            int values_were[GEN_PLAY_CONTROLS]; memcpy(values_were, gen_play.value, sizeof values_were);
+            for (unsigned at = 0; at < 3; ++at) {
+                static const uint8_t to[3] = {HOME, EDIT, FX};
+                static const char *const on[3] = {"GENERATE", "KIT", "FX"};
+                struct punch_knobs k, off = PUNCH_KNOBS_DEFAULT;
+                struct groove_view v0 = {0}, v1 = {0};
+                struct sound_state s0, s1;
+                uint8_t e0[8] = {0}, e1[8] = {0};
+                press(HOME); press(OCT_DOWN); turn(ALGORITHM, 2); turn(K1, 3); turn(K4, 2);
+                press(OCT_UP); turn(K2, -2); press(OCT_DOWN);
+                gen_play_edit(GEN_PLAY_MUTE + 1, 1);
+                press(FX); turn(PRESETS, 5); turn(K1, 2);
+                off.k3[PUNCH_DELAY] = 2; off.k4[PUNCH_CRUSH] = 20; punch_knobs_put(&off);
+                if (at == 1) press(PLAY);           /* playing for KIT and FX */
+                press(to[at]); wait_ms(700);
+                int groove = gen_play.value[GEN_PLAY_GROOVE], held[GEN_PLAY_CONTROLS];
+                memcpy(held, gen_play.value, sizeof held);
+                press(SEL); int armed = !strcmp(groove_screen_web_notice_text(), "SEL AGAIN: START OVER");
+                wait_ms(600); press(SEL); wait_ms(50);
+                int slow = !memcmp(held, gen_play.value, sizeof held);
+                wait_ms(600); press(SEL); press(GLO); press(SEL); wait_ms(50);
+                int broken = !memcmp(held, gen_play.value, sizeof held);
+                wait_ms(600); press(SEL); press(to[at]); press(SEL); wait_ms(50);     /* a button that isn't GLO */
+                broken &= !memcmp(held, gen_play.value, sizeof held);
+                wait_ms(600); press(SEL); key(0); press(SEL); wait_ms(50);
+                broken &= !memcmp(held, gen_play.value, sizeof held);
+                wait_ms(600); press(SEL); turn(SELECT, 1); turn(SELECT, -1); press(SEL); wait_ms(50);
+                int knob = !memcmp(held, gen_play.value, sizeof held);
+                punch_knobs_get(&k); knob &= !memcmp(&k, &off, sizeof k);
+                unsigned writes = flash_writes;     /* the knob above is the screen's own: read again after it */
+                groove_get_view(GEN_TRACK_808, 0, &v0); sound_state(gen_play.sound == GEN_SOUND_KIT, &s0); groove_effects_get(e0);
+                wait_ms(600); press(SEL); press(SEL);
+                int said = !strcmp(groove_screen_web_notice_text(), "NEW START: NOT SAVED");
+                wait_ms(300); if (!at) shot("sel_start_over");
+                int fresh = gen_play.value[GEN_PLAY_GROOVE] != groove && !gen_play.value[GEN_PLAY_FEEL] && !gen_play.value[GEN_PLAY_TIMING];
+                for (unsigned d = 0; d < GEN_DRUMS; ++d)
+                    fresh &= !gen_play.value[GEN_PLAY_TAKE + d] && gen_play.value[GEN_PLAY_DENSITY + d] == GEN_DENS_PLAYED && !gen_play.value[GEN_PLAY_MUTE + d];
+                punch_knobs_get(&k); fresh &= !memcmp(&k, &PUNCH_KNOBS_DEFAULT, sizeof k);
+                groove_get_view(GEN_TRACK_808, 0, &v1); sound_state(gen_play.sound == GEN_SOUND_KIT, &s1); groove_effects_get(e1);
+                int kept_all = !memcmp(&s0, &s1, sizeof s0) && !memcmp(e0, e1, sizeof e0) && v0.tempo == v1.tempo && v0.playing == v1.playing && writes == flash_writes;
+                char name[160];
+                snprintf(name, sizeof name, "on %s, SEL once, slowly, or with a button, a key or a knob between does nothing, and says SEL AGAIN", on[at]);
+                check(armed && slow && broken && knob, name);
+                snprintf(name, sizeof name, "on %s, SEL twice gives another groove with everything of Frank's at its start", on[at]);
+                check(said && fresh, name);
+                snprintf(name, sizeof name, "on %s, SEL twice leaves the sounds, tempo, shared effects and transport, and writes nothing", on[at]);
+                check(kept_all, name);
+            }
+            press(PLAY); press(HOME);
+            struct punch_knobs moved = PUNCH_KNOBS_DEFAULT; moved.k4[PUNCH_CRUSH] = 20; punch_knobs_put(&moved);
+            for (int n = 0; n < 2 && strcmp(groove_screen_web_notice_text(), "FX RESET: GLO X2 UNDO"); ++n) {
+                punch_knobs_put(&moved); wait_ms(600); press(GLO); press(GLO); wait_ms(100);
+            }                                   /* GLO's undo is waiting: SEL has to end it */
+            wait_ms(600); press(SEL); press(SEL); wait_ms(100);
+            wait_ms(600); press(GLO); press(GLO); wait_ms(100);
+            check(!strcmp(groove_screen_web_notice_text(), "FX RESET: GLO X2 UNDO"), "after SEL twice, GLO twice resets instead of bringing the cleared effects back");
+            wait_ms(600); press(GLO); press(GLO); wait_ms(600);
+            punch_knobs_put(&knobs_were); gen_play_begin(values_were, 0);
+            groove_effects_get(effects_now);
+            for (unsigned i = 0; i < 4; ++i) groove_effects_edit(i, (int)effects_were[i] - (int)effects_now[i]);
+            wait_ms(300); was = gen_play.value[GEN_PLAY_GROOVE];
             /* ENV and LFO jump 10 back and on, and they and the knob go round at either end */
             turn(PRESETS, 94 - was); press(LFO); int on10 = gen_play.value[GEN_PLAY_GROOVE];
             press(ENV); int back10 = gen_play.value[GEN_PLAY_GROOVE];

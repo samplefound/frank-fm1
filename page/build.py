@@ -225,10 +225,12 @@ def licenses(rel, html, fw):
 # source: (its name on the site, its double-click link to the other page, that page's site path)
 SITE = {"page/assemble.html": ("kb-fm1.html", "Frank%20%C3%97%20FM-1.html", "frank-fm1"),
         "page/generate.html": ("frank-fm1.html", "KB%20%C3%97%20FM-1.html", "kb-fm1")}
+# What a browser tab and a search result add to each page's name on the site. The double-click pages keep the name alone.
+TITLE = {"page/assemble.html": "KB × FM-1: drum kit builder", "page/generate.html": "Frank × FM-1: drum machine firmware"}
 # What a search result and a shared link say: each page's description, its picture on the site and the picture's words.
-ABOUT = {"page/assemble.html": ("Build drum kits for the M-VAVE FM-1 from your own WAV files, hear each one as the FM-1 will play it, and write up to 16 of them over USB.",
+ABOUT = {"page/assemble.html": ("Build drum kits for the M-VAVE FM-1 from your own WAV files, hear each one as the FM-1 will play it, and write up to 16 to a unit running Frank.",
                                 "kb", "KB, drum kit builder: making the pieces fit."),
-         "page/generate.html": ("Turn an M-VAVE FM-1 into a drum machine. Back up what's on it, install Frank over USB from Chrome, then learn him one move at a time.",
+         "page/generate.html": ("Turn an M-VAVE FM-1 into a drum machine. Install Frank over USB from Chrome, then learn him one move at a time.",
                                 "frank", "Frank, drum groove generator: a drummer built from parts.")}
 HOME, SITE_HOME = 'href="https://samplefound.com/', 'href="../'
 
@@ -253,13 +255,13 @@ def site_head(rel, html):
     about, who, alt = ABOUT[rel]
     url = "https://samplefound.com/"
     at = url + "apps/" + SITE[rel][0][:-len(".html")]
-    og = [("type", "website"), ("site_name", "Sample Found"), ("title", title[0]), ("description", about), ("url", at),
+    og = [("type", "website"), ("site_name", "Sample Found"), ("title", TITLE[rel]), ("description", about), ("url", at),
           ("image", url + "assets/share/%s.png" % who), ("image:type", "image/png"), ("image:width", "1200"), ("image:height", "630"), ("image:alt", alt)]
     tags = ['<meta name="description" content="%s">' % about, '<link rel="canonical" href="%s">' % at]
     tags += ['<meta property="og:%s" content="%s">' % t for t in og]
     tags += ['<meta name="twitter:card" content="summary_large_image">', '<link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">',
              '<link rel="apple-touch-icon" href="../assets/marks/sample-found/sf-icon-180.png">']
-    return html.replace("</title>\n", "</title>\n" + "\n".join(tags) + "\n", 1)
+    return html.replace("<title>%s</title>\n" % title[0], "<title>%s</title>\n" % TITLE[rel] + "\n".join(tags) + "\n", 1)
 
 
 def for_site(rel, html):
