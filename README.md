@@ -26,6 +26,13 @@ Kits are built from your own WAVs with KB, at https://samplefound.com/apps/kb-fm
 
 If the FM-1 won't start, The way back on the install page says how to recover it. If something else goes wrong, [open an issue](https://github.com/samplefound/frank-fm1/issues/new?template=bug.yml).
 
+## Record him, or play something else with him
+
+- **His sound** records over USB from USB-Audio, in stereo. Put a headphone plug in the FM-1's jack first, with nothing on its other end, and its speaker goes quiet. Turn the app's input monitoring on to hear him, and take the plug out when you're done.
+- **His notes** go out over USB and Bluetooth on MIDI channel 1: kick 40, snare 41, closed hat 42, open hat 43, pedal hat 38, ghost kick 36, ghost snare 44. Step 5 on the page has where each belongs on Logic's kits.
+- **An OP-1 Field stays silent on any other channel.** Set it to 1 under COM, then T1, on the MIDI page, and connect it over Bluetooth.
+- **He follows a MIDI clock,** start and stop included: press FX and turn ALGORITHM right. He can't send one.
+
 ## What is here
 
 | Folder | Holds |

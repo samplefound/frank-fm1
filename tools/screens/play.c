@@ -179,7 +179,7 @@ int main(int argc, char **argv)
     for (unsigned d = 0; d < 4; ++d) turn(knobs[d], -1);
     rest();
     turn(SELECT, -1); snap("fx-sync"); turn(SELECT, 1); rest();     /* ON is the top stop */
-    turn(ALGORITHM, 1); snap("fx-clock"); turn(ALGORITHM, -1); rest();
+    turn(ALGORITHM, 1); snap("fx-clock"); turn(ALGORITHM, -1); snap("fx"); rest();
     turn(PRESETS, 1); snap("fx-timing"); turn(PRESETS, -1); rest();
 
     /* ---- every screen ---- */

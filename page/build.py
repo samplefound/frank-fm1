@@ -185,8 +185,8 @@ def midi_steps(html, sends):
     html, n = re.subn(r'(?m)^ *<details [^>]*data-midi>.*</details>\n|<li data-midi>.*?</li>', "" if not sends else lambda m: m.group(0).replace(" data-midi", ""), html)
     at = html.index("const STEPS = ") + len("const STEPS = ")
     steps, size = json.JSONDecoder().raw_decode(html[at:])
-    if n != 5 or "his notes" not in steps[-1]["cap"] or any("his notes" in s["cap"] for s in steps[:-1]):
-        die("%s has %d lines marked data-midi and %d steps; the build expects 5, and the last step alone to record his notes." % (FIRMWARE_PAGE, n, len(steps)))
+    if n != 7 or "his notes" not in steps[-1]["cap"] or any("his notes" in s["cap"] for s in steps[:-1]):
+        die("%s has %d lines marked data-midi and %d steps; the build expects 7, and the last step alone to record his notes." % (FIRMWARE_PAGE, n, len(steps)))
     return html if sends else html[:at] + json.dumps(steps[:-1], ensure_ascii=False) + html[at + size:]
 
 
